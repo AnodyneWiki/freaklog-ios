@@ -12,6 +12,7 @@ struct EditCustomUnitsScreen: View {
     @State private var isEstimate: Bool = false
     @State private var estimatedDoseStandardDeviation: Double?
     @State private var isArchived: Bool = false
+    @State private var isShowingDeleteError = false
     @Environment(\.dismiss) var dismiss
 
     var body: some View {
@@ -31,6 +32,9 @@ struct EditCustomUnitsScreen: View {
             delete: delete,
             ingestionCount: customUnit.ingestionsUnwrapped.count
         )
+        .alert("Couldn’t delete this custom unit", isPresented: $isShowingDeleteError) {
+            Button("OK", role: .cancel) {}
+        }
         .onAppear {
             name = customUnit.nameUnwrapped
             originalUnit = customUnit.originalUnitUnwrapped
@@ -73,9 +77,12 @@ struct EditCustomUnitsScreen: View {
 
     private func delete() {
         Task {
-            await IngestionDeletion.delete(customUnit: customUnit)
+            if await IngestionDeletion.delete(customUnit: customUnit) {
+                dismiss()
+            } else {
+                isShowingDeleteError = true
+            }
         }
-        dismiss()
     }
 }
 

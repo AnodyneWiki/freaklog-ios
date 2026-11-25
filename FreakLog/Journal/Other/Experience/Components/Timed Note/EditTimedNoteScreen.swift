@@ -4,6 +4,7 @@ struct EditTimedNoteScreen: View {
     @ObservedObject var timedNote: TimedNote
     @ObservedObject var experience: Experience
 
+    @State private var isShowingDeleteError = false
     @Environment(\.dismiss) private var dismiss
     @State private var time = Date.now
     @State private var note = ""
@@ -44,6 +45,9 @@ struct EditTimedNoteScreen: View {
                     }
                 }
             }
+            .alert("Couldn’t delete this note", isPresented: $isShowingDeleteError) {
+                Button("OK", role: .cancel) {}
+            }
             .navigationTitle("Edit Note")
         }
     }
@@ -63,8 +67,11 @@ struct EditTimedNoteScreen: View {
 
     func delete() {
         Task {
-            await IngestionDeletion.delete(timedNote: timedNote)
+            if await IngestionDeletion.delete(timedNote: timedNote) {
+                dismiss()
+            } else {
+                isShowingDeleteError = true
+            }
         }
-        dismiss()
     }
 }

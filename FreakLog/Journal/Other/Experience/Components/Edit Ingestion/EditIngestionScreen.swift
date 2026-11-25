@@ -18,6 +18,7 @@ struct EditIngestionScreen: View {
     @State private var selectedTimePickerOption = TimePickerOption.pointInTime
     @State private var siteSelection = AdministrationSiteSelection()
 
+    @State private var isShowingDeleteError = false
     @Environment(\.dismiss) var dismiss
     @EnvironmentObject private var locationManager: LocationManager
     @EnvironmentObject private var toastViewModel: ToastViewModel
@@ -105,6 +106,9 @@ struct EditIngestionScreen: View {
             )
             setExperiencesBasedOnTime()
         }
+        .alert("Couldn’t delete this ingestion", isPresented: $isShowingDeleteError) {
+            Button("OK", role: .cancel) {}
+        }
         .onChange(of: time) { _ in
             setExperiencesBasedOnTime()
         }
@@ -159,8 +163,11 @@ struct EditIngestionScreen: View {
 
     private func delete() {
         Task {
-            await IngestionDeletion.delete(ingestions: [ingestion])
-            dismiss()
+            if await IngestionDeletion.delete(ingestions: [ingestion]) {
+                dismiss()
+            } else {
+                isShowingDeleteError = true
+            }
         }
     }
 }

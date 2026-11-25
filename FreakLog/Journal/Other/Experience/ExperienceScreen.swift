@@ -19,6 +19,7 @@ struct ExperienceScreen: View {
     @AppStorage(PersistenceController.isOpenLastExperienceSiriTipVisibleKey) private var isSiriTipVisible = false
     @AppStorage(PersistenceController.fabButtonPositionKey) var fabButtonPosition: FabButtonPosition = .right
 
+    @State private var isShowingDeleteError = false
     @Environment(\.dismiss) var dismiss
     @EnvironmentObject private var locationManager: LocationManager
 
@@ -247,6 +248,9 @@ struct ExperienceScreen: View {
                     }
                 })
         }
+        .alert("Couldn’t delete this experience", isPresented: $isShowingDeleteError) {
+            Button("OK", role: .cancel) {}
+        }
         .navigationTitle(experience.titleUnwrapped)
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
@@ -279,8 +283,11 @@ struct ExperienceScreen: View {
 
     private func delete() {
         Task {
-            await IngestionDeletion.delete(experience: experience)
-            dismiss()
+            if await IngestionDeletion.delete(experience: experience) {
+                dismiss()
+            } else {
+                isShowingDeleteError = true
+            }
         }
     }
 }
