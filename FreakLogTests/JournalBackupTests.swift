@@ -23,8 +23,11 @@ final class JournalBackupTests: XCTestCase {
     XCTAssertEqual(mdma.estimatedDoseStandardDeviation, 10)
     XCTAssertEqual(mdma.identifier, UUID(uuidString: "6F1F0F3E-2C4B-4E36-9F1D-3A1B2C3D4E5F"))
     XCTAssertEqual(mdma.location?.name, "Home")
+    XCTAssertEqual(mdma.location?.latitudeUnwrapped, 52.52)
+    XCTAssertEqual(mdma.location?.longitudeUnwrapped, 13.405)
     XCTAssertEqual(mdma.formulation?.componentsSorted.map(\.substanceNameUnwrapped), ["MDMA", "Caffeine"])
     XCTAssertEqual(mdma.webhookMessagesSorted.first?.webhookPreset?.name, "Friends")
+    XCTAssertNil(mdma.webhookMessagesSorted.first?.destinationURL)
     XCTAssertEqual(mdma.substanceCompanion?.color, .pink)
     let ketamine = ingestions[1]
     XCTAssertEqual(ketamine.consumerName, "Alex")
@@ -110,15 +113,58 @@ final class JournalBackupTests: XCTestCase {
     XCTAssertEqual(defaults.string(forKey: PersistenceController.assistantActiveProfileKey), restored.id.uuidString)
   }
 
+  func testImportsVersion3Backups() throws {
+    let backup = try version3Fixture()
+    let context = PersistenceController(inMemory: true).viewContext
+    try backup.restore(into: context)
+    try context.save()
+
+    let location = try XCTUnwrap(context.fetch(ExperienceLocation.fetchRequest()).first)
+    XCTAssertEqual(location.latitudeUnwrapped, 0)
+    XCTAssertNil(location.longitudeUnwrapped)
+    XCTAssertEqual(
+      try context.fetch(WebhookMessage.fetchRequest()).first?.destinationURL,
+      "https://example.com/hook")
+  }
+
+  func testPlainAndWrappedVersion2BackupsUpgradeBeforeCompletenessValidation() throws {
+    var backup = try version3Fixture()
+    backup.formatVersion = 2
+    backup.dataModel = "PW Version 12"
+    backup.entities["ExperienceLocation"]?[0].attributes.removeValue(forKey: "hasExplicitLatitude")
+    backup.entities["ExperienceLocation"]?[0].attributes.removeValue(forKey: "hasExplicitLongitude")
+    backup.entities["WebhookMessage"]?[0].attributes.removeValue(forKey: "destinationURL")
+
+    for data in try [backup.data(), backup.fileData()] {
+      let upgraded = try XCTUnwrap(JournalBackup.read(data))
+      XCTAssertEqual(upgraded.formatVersion, 3)
+      let context = PersistenceController(inMemory: true).viewContext
+      try upgraded.restore(into: context)
+      try context.save()
+
+      let location = try XCTUnwrap(context.fetch(ExperienceLocation.fetchRequest()).first)
+      XCTAssertNil(location.latitudeUnwrapped)
+      XCTAssertNil(location.longitudeUnwrapped)
+      XCTAssertNil(try context.fetch(WebhookMessage.fetchRequest()).first?.destinationURL)
+    }
+
+    let context = PersistenceController(inMemory: true).viewContext
+    backup.entities["ExperienceLocation"]?[0].attributes.removeValue(forKey: "latitude")
+    let incomplete = try XCTUnwrap(JournalBackup.read(backup.fileData()))
+    XCTAssertThrowsError(try incomplete.restore(into: context)) { error in
+      XCTAssertEqual(error as? JournalBackupError, .missingProperty(entity: "ExperienceLocation", name: "latitude"))
+    }
+    XCTAssertFalse(context.hasChanges)
+  }
+
   // Anything in the journal comes back the same: an export of the restored journal equals the first one,
   // apart from the ids the backup gives its objects
   func testRestoresEverythingExactly() throws {
     let source = PersistenceController(inMemory: true).viewContext
     try Self.fillEveryEntity(in: source)
     let backup = try JournalBackup(context: source, defaults: Self.emptyDefaults(), appVersion: "1")
-    XCTAssertEqual(
-      Set(backup.entities.keys),
-      Set(source.persistentStoreCoordinator?.managedObjectModel.entities.compactMap(\.name) ?? []))
+    let model = try XCTUnwrap(source.persistentStoreCoordinator?.managedObjectModel)
+    XCTAssertEqual(Set(backup.entities.keys), Set(model.entitiesByName.keys).subtracting(JournalBackup.localOperationEntities))
     XCTAssertTrue(backup.entities.values.allSatisfy { !$0.isEmpty }, "every entity has an object to compare")
 
     let read = try XCTUnwrap(JournalBackup.read(backup.fileData()))
@@ -128,6 +174,23 @@ final class JournalBackupTests: XCTestCase {
     let restored = try JournalBackup(context: target, defaults: Self.emptyDefaults(), appVersion: "1")
 
     XCTAssertEqual(Self.canonical(restored), Self.canonical(backup))
+  }
+
+  func testLocalOperationRecordsStayInTheStoreDuringBackupRestore() throws {
+    let context = PersistenceController(inMemory: true).viewContext
+    let receipt = NSEntityDescription.insertNewObject(forEntityName: "WatchLogReceipt", into: context)
+    receipt.setValue(UUID(), forKey: "requestID")
+    let deletion = NSEntityDescription.insertNewObject(forEntityName: "WebhookDeletion", into: context)
+    deletion.setValue("123", forKey: "messageId")
+    try context.save()
+
+    let backup = try JournalBackup(context: context, defaults: Self.emptyDefaults(), appVersion: "1")
+    XCTAssertNil(backup.entities["WatchLogReceipt"])
+    XCTAssertNil(backup.entities["WebhookDeletion"])
+    try backup.restore(into: context)
+    try context.save()
+    XCTAssertFalse(receipt.isDeleted)
+    XCTAssertEqual(deletion.value(forKey: "messageId") as? String, "123")
   }
 
   func testRestoringReplacesWhatWasThere() throws {
@@ -176,6 +239,8 @@ final class JournalBackupTests: XCTestCase {
     XCTAssertEqual(BackupDate.date(from: "2023-11-14T22:13:20.5Z"), Date(timeIntervalSince1970: 1_700_000_000.5))
     XCTAssertEqual(BackupDate.string(from: Date(timeIntervalSince1970: 0.9999999)), "1970-01-01T00:00:01.000000Z")
     XCTAssertNil(BackupDate.date(from: "2023-11-14"))
+    XCTAssertNil(BackupDate.date(from: "Z"))
+    XCTAssertNil(BackupDate.date(from: "2023-11-14T22:13:20.Z"))
   }
 
   func testRefusesBackupsOfNewerVersions() {
@@ -191,7 +256,7 @@ final class JournalBackupTests: XCTestCase {
     XCTAssertNil(try JournalBackup.read(Data("not json".utf8)))
   }
 
-  func testBackupContainerFailsLegacyJSONParsingAndKeepsV1Payload() throws {
+  func testBackupContainerFailsLegacyJSONParsingAndKeepsItsPayload() throws {
     let context = PersistenceController(inMemory: true).viewContext
     try Self.fillEveryEntity(in: context)
     let backup = try JournalBackup(context: context, defaults: Self.emptyDefaults(), appVersion: "1")
@@ -274,6 +339,11 @@ final class JournalBackupTests: XCTestCase {
 
   // MARK: - Helpers
 
+  private func version3Fixture() throws -> JournalBackup {
+    let url = try XCTUnwrap(Bundle(for: type(of: self)).url(forResource: "Backup v3", withExtension: "json"))
+    return try XCTUnwrap(JournalBackup.read(Data(contentsOf: url)))
+  }
+
   private static func emptyDefaults() -> UserDefaults {
     let name = "JournalBackupTests-\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: name)!
@@ -320,6 +390,7 @@ final class JournalBackupTests: XCTestCase {
     let legacyLocation = ExperienceLocation(context: context)
     legacyLocation.name = "Old place"
     legacyLocation.latitude = 1.5
+    legacyLocation.hasExplicitLongitude = true
     experience.legacyLocation = legacyLocation
 
     let companion = SubstanceCompanion(context: context)
@@ -401,6 +472,7 @@ final class JournalBackupTests: XCTestCase {
       let message = WebhookMessage(context: context)
       message.id = UUID()
       message.messageId = "\(index)"
+      message.destinationURL = "https://example.com/hook"
       message.webhookPreset = preset
       message.ingestion = owner as? Ingestion
       message.timedNote = owner as? TimedNote

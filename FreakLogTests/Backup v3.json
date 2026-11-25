@@ -1,0 +1,55 @@
+{
+  "format": "FreakLog Backup",
+  "formatVersion": 3,
+  "dataModel": "PW Version 13",
+  "appVersion": "1.4.3",
+  "created": "2026-11-25T10:00:00.000000Z",
+  "settings": {},
+  "entities": {
+    "CustomRoa": [],
+    "CustomSubstance": [],
+    "CustomUnit": [],
+    "Experience": [],
+    "ExperienceLocation": [
+      {
+        "id": "location-1",
+        "attributes": {
+          "name": "WGS 84",
+          "latitude": 0,
+          "longitude": 0,
+          "hasExplicitLatitude": true,
+          "hasExplicitLongitude": false
+        },
+        "relationships": {
+          "ingestion": null,
+          "legacyExperience": null
+        }
+      }
+    ],
+    "Formulation": [],
+    "FormulationComponent": [],
+    "Ingestion": [],
+    "ShulginRating": [],
+    "Spray": [],
+    "SubstanceCompanion": [],
+    "SubstanceOverride": [],
+    "TimedNote": [],
+    "WebhookMessage": [
+      {
+        "id": "message-1",
+        "attributes": {
+          "id": null,
+          "messageId": "123",
+          "creationDate": null,
+          "destinationURL": "https://example.com/hook"
+        },
+        "relationships": {
+          "ingestion": null,
+          "timedNote": null,
+          "webhookPreset": null
+        }
+      }
+    ],
+    "WebhookPreset": []
+  }
+}
