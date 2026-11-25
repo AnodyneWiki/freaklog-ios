@@ -3,10 +3,23 @@ import SwiftUI
 struct EditCustomSubstanceView: View {
   @ObservedObject var customSubstance: CustomSubstance
   @Environment(\.dismiss) private var dismiss
+  @State private var isShowingSaveError = false
   @State private var isShowingConfirmation = false
   @State private var units = ""
   @State private var name = ""
   @State private var description = ""
+
+  init(customSubstance: CustomSubstance) {
+    self.customSubstance = customSubstance
+    _name = State(initialValue: customSubstance.nameUnwrapped)
+    _units = State(initialValue: customSubstance.unitsUnwrapped)
+    _description = State(initialValue: customSubstance.explanationUnwrapped)
+  }
+
+  private var hasChanges: Bool {
+    name != customSubstance.nameUnwrapped || units != customSubstance.unitsUnwrapped
+      || description != customSubstance.explanationUnwrapped
+  }
 
   private var trimmedName: String {
     name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -69,24 +82,21 @@ struct EditCustomSubstanceView: View {
       }
       Button("Cancel", role: .cancel) {}
     }
-    .onAppear {
-      name = customSubstance.nameUnwrapped
-      units = customSubstance.unitsUnwrapped
-      description = customSubstance.explanationUnwrapped
-    }
-    .onDisappear {
-      guard !units.isEmpty else { return }
-      let oldName = customSubstance.nameUnwrapped
-      let newName = trimmedName.isEmpty || isNameTaken ? oldName : trimmedName
-      customSubstance.name = newName
-      customSubstance.units = units
-      customSubstance.explanation = description
-      if newName != oldName {
-        PersistenceController.shared.renameSubstance(from: oldName, to: newName)
-      }
-      PersistenceController.shared.saveViewContext()
+    .interactiveDismissDisabled(hasChanges)
+    .navigationBarBackButtonHidden(hasChanges)
+    .alert("Couldn't save substance changes", isPresented: $isShowingSaveError) {
+      Button("OK", role: .cancel) {}
     }
     .toolbar {
+      if hasChanges {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Cancel") { dismiss() }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Save") { save() }
+            .disabled(units.isEmpty)
+        }
+      }
       ToolbarItem {
         Button {
           isShowingConfirmation.toggle()
@@ -97,5 +107,24 @@ struct EditCustomSubstanceView: View {
       }
     }
     .navigationTitle(customSubstance.nameUnwrapped)
+  }
+
+  private func save() {
+    let oldName = customSubstance.nameUnwrapped
+    let newName = trimmedName.isEmpty || isNameTaken ? oldName : trimmedName
+    do {
+      let context = try PersistenceController.shared.journalEditContext()
+      let updated = try PersistenceController.journalObject(customSubstance, in: context)
+      updated.name = newName
+      updated.units = units
+      updated.explanation = description
+      if newName != oldName {
+        try PersistenceController.renameSubstance(from: oldName, to: newName, in: context)
+      }
+      try context.save()
+      dismiss()
+    } catch {
+      isShowingSaveError = true
+    }
   }
 }

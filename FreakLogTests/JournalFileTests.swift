@@ -78,7 +78,7 @@ final class JournalFileTests: XCTestCase {
         _ = Experience.create(at: .now, title: "Original", in: savedContext)
         try savedContext.save()
 
-        let importContext = FailingImportContext(concurrencyType: .mainQueueConcurrencyType)
+        let importContext = FailingSaveContext(concurrencyType: .mainQueueConcurrencyType)
         importContext.persistentStoreCoordinator = persistence.container.persistentStoreCoordinator
         let sourceContext = PersistenceController(inMemory: true).viewContext
         let replacement = Experience.create(at: .now, title: "Replacement", in: sourceContext)
@@ -89,7 +89,32 @@ final class JournalFileTests: XCTestCase {
         XCTAssertEqual(try importContext.fetch(Experience.fetchRequest()).map(\.title), ["Original"])
     }
 
-    private final class FailingImportContext: NSManagedObjectContext, @unchecked Sendable {
+    @MainActor
+    func testFailedIngestionSaveCanBeRetriedWithoutSavingOtherDrafts() throws {
+        let persistence = PersistenceController(inMemory: true)
+        _ = Experience.create(at: .now, title: "Unrelated draft", in: persistence.viewContext)
+
+        let failing = FailingSaveContext(concurrencyType: .mainQueueConcurrencyType)
+        failing.persistentStoreCoordinator = persistence.container.persistentStoreCoordinator
+        let draft = Ingestion(context: failing)
+        draft.note = "Keep this note"
+        XCTAssertThrowsError(try IngestionSaving.save(draft)) { error in
+            XCTAssertEqual((error as NSError).code, NSFileWriteOutOfSpaceError)
+        }
+
+        let retry = try persistence.journalEditContext()
+        XCTAssertEqual(try retry.count(for: Ingestion.fetchRequest()), 0)
+        let ingestion = Ingestion(context: retry)
+        ingestion.note = draft.note
+        try IngestionSaving.save(ingestion)
+
+        let reader = try persistence.journalEditContext()
+        XCTAssertEqual(try reader.fetch(Ingestion.fetchRequest()).map(\.note), ["Keep this note"])
+        XCTAssertEqual(try reader.count(for: Experience.fetchRequest()), 0)
+        XCTAssertTrue(persistence.viewContext.hasChanges)
+    }
+
+    private final class FailingSaveContext: NSManagedObjectContext, @unchecked Sendable {
         override func save() throws {
             if !insertedObjects.isEmpty {
                 throw CocoaError(.fileWriteOutOfSpace)
