@@ -169,7 +169,9 @@ final class AssistantToolTests: XCTestCase {
       afterEffects: ["mild fatigue"],
       tolerance: ["wait 3 months"],
       notes: ["Take with electrolytes."])
-    let json = AssistantToolbox.anodyneUserNoteJSON(note, textLimit: 200)
+    let instance = try XCTUnwrap(URL(string: "https://wiki.example.org/alternate"))
+    let json = AssistantToolbox.anodyneUserNoteJSON(note, instance: instance, textLimit: 200)
+    XCTAssertEqual(json["url"], "https://wiki.example.org/alternate/user/emily")
     XCTAssertEqual(json["user"], "emily")
     XCTAssertEqual(json["substance"], "MDMA")
     XCTAssertEqual(json["routes"]?.array?.first?["dosage"], "90 mg")

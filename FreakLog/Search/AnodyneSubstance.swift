@@ -124,9 +124,9 @@ struct AnodyneSubstance: Codable, Hashable {
     Self.pageURL(for: title)
   }
 
-  static func pageURL(for title: String) -> URL {
+  static func pageURL(for title: String, at instance: URL = baseURL) -> URL {
     let encoded = title.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? title
-    return URL(string: "\(baseURL.absoluteString)/substance/\(encoded)") ?? baseURL
+    return URL(string: "\(instance.absoluteString)/substance/\(encoded)") ?? instance
   }
 
   // The short name people use, e.g. MDMA for 3,4-Methylenedioxymethamphetamine
@@ -362,9 +362,11 @@ struct AnodyneUserNote: Codable, Hashable, Identifiable {
 
   var id: String { "\(user)/\(substanceName)" }
 
-  var userPageURL: URL {
+  var userPageURL: URL { userPageURL(at: AnodyneSubstance.baseURL) }
+
+  func userPageURL(at instance: URL) -> URL {
     let encoded = user.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? user
-    return URL(string: "\(AnodyneSubstance.baseURL.absoluteString)/user/\(encoded)") ?? AnodyneSubstance.baseURL
+    return URL(string: "\(instance.absoluteString)/user/\(encoded)") ?? instance
   }
 
   // E.g. "Oral 40–91 mg, Insufflated 22 mg"
