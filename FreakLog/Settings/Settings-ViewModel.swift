@@ -10,19 +10,19 @@ extension SettingsScreen {
 
         // The journal in the format the Android app reads
         func exportData() {
-            let pc = PersistenceController.shared
-            let journalFile = JournalFile(
-                experiences: pc.getAllExperiences(),
-                customSubstances: pc.getAllCustomSubstances(),
-                customUnits: pc.getAllCustomUnits(),
-                substanceOverrideRoas: pc.getAllStandaloneCustomRoas(),
-                substanceOverrides: (try? pc.viewContext.fetch(PersistenceController.substanceOverridesRequest())) ?? [],
-                formulations: pc.getAllFormulations())
             do {
+                let context = PersistenceController.shared.viewContext
+                let journalFile = try JournalFile(
+                    experiences: context.fetch(PersistenceController.experiencesRequest()),
+                    customSubstances: context.fetch(PersistenceController.customSubstancesRequest()),
+                    customUnits: context.fetch(CustomUnit.fetchRequest()),
+                    substanceOverrideRoas: context.fetch(PersistenceController.standaloneCustomRoasRequest()),
+                    substanceOverrides: context.fetch(PersistenceController.substanceOverridesRequest()),
+                    formulations: context.fetch(PersistenceController.formulationsRequest()))
                 exportedFile = try ExportedFile(data: JSONEncoder().encode(journalFile), filename: "\(appName) \(Self.fileDate)")
                 isExporting = true
             } catch {
-                showErrorToast(message: "Export Failed")
+                showErrorToast(message: "Export failed. \(error.localizedDescription)")
             }
         }
 
