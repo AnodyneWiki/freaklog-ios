@@ -171,7 +171,10 @@ struct SettingsContent: View {
                         Label("Source Code", systemImage: "doc.text.magnifyingglass")
                     }
                     Link(destination: URL(string: communityUrl)!) {
-                        Label("Join Community or Report Issue", systemImage: "bubble.left.and.text.bubble.right")
+                        Label("Join Community", systemImage: "bubble.left.and.text.bubble.right")
+                    }
+                    Link(destination: URL(string: issuesUrl)!) {
+                        Label("Report an issue", systemImage: "bubble.left.and.exclamationmark.bubble.right")
                     }
                     Button {} label: {
                         Label("Get beta updates", systemImage: "square.and.arrow.down.on.square")
