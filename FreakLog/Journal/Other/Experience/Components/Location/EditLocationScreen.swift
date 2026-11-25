@@ -7,15 +7,13 @@ struct EditLocationScreen: View {
     var body: some View {
         ChooseLocationScreen(
             locationManager: locationManager,
+            initialLocation: experienceLocation.asLocation,
             onDone: onDone
         )
-        .onAppear {
-            locationManager.selectLocation(experienceLocation.asLocation)
-        }
     }
 
-    private func onDone() {
-        if let selectedLocation = locationManager.selectedLocation {
+    private func onDone(_ selectedLocation: Location?) {
+        if let selectedLocation {
             experienceLocation.update(from: selectedLocation)
         } else {
             PersistenceController.shared.viewContext.delete(experienceLocation)

@@ -195,7 +195,11 @@ struct FinishIngestionScreen: View {
             case .editTitle:
                 ExperienceTitleScreen(title: $enteredTitle)
             case .editLocation:
-                ChooseLocationScreen(locationManager: locationManager, onDone: { })
+                ChooseLocationScreen(
+                    locationManager: locationManager,
+                    initialLocation: locationManager.selectedLocation,
+                    onDone: locationManager.selectLocation
+                )
             case .editConsumer:
                 EditConsumerScreen(consumerName: $consumerName)
             }

@@ -37,6 +37,7 @@
 		2A6E1AA66D35EBBDEA649799 /* JournalBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F8C2EEC9C77A21B21DE150A /* JournalBackup.swift */; };
 		60B8D847A464E6C843FBB524 /* ExportedFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B302BDA5F741381059AE6948 /* ExportedFile.swift */; };
 		BBA1900C6A266A9D15E36332 /* FormulationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04C2A73124B37921B3E4BE39 /* FormulationTests.swift */; };
+		E665988CD7144101B3FB145E /* LocationPickerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34766EF117484EC38443A386 /* LocationPickerTests.swift */; };
 		08AA17335F4E57A79FAAB52D /* WebhookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DD0195B9146BC4ED209D0F5 /* WebhookTests.swift */; };
 		09EB66F04CE922480F97A79A /* SubstanceColorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2BEEDEB557AAAECE4EDB10E /* SubstanceColorTests.swift */; };
 		54024224DDAF1611C1C8C412 /* FormulationDoseScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 744732D2F3AC596B3CF28414 /* FormulationDoseScreen.swift */; };
@@ -514,6 +515,7 @@
 		7CCC97BA21ECBCC5F1E66EBE /* PW Version 12.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "PW Version 12.xcdatamodel"; sourceTree = "<group>"; };
 		8465BDFDBAAD424484E05932 /* PW Version 13.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "PW Version 13.xcdatamodel"; sourceTree = "<group>"; };
 		04C2A73124B37921B3E4BE39 /* FormulationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormulationTests.swift; sourceTree = "<group>"; };
+		34766EF117484EC38443A386 /* LocationPickerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationPickerTests.swift; sourceTree = "<group>"; };
 		0DD0195B9146BC4ED209D0F5 /* WebhookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebhookTests.swift; sourceTree = "<group>"; };
 		C2BEEDEB557AAAECE4EDB10E /* SubstanceColorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubstanceColorTests.swift; sourceTree = "<group>"; };
 		744732D2F3AC596B3CF28414 /* FormulationDoseScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormulationDoseScreen.swift; sourceTree = "<group>"; };
@@ -1745,6 +1747,7 @@
 				082EF4F879CCC5D75E96DAD5 /* AssistantConversationTests.swift */,
 				43BDCEB67DDBADE13DE31D0D /* AssistantToolTests.swift */,
 				04C2A73124B37921B3E4BE39 /* FormulationTests.swift */,
+				34766EF117484EC38443A386 /* LocationPickerTests.swift */,
 				0DD0195B9146BC4ED209D0F5 /* WebhookTests.swift */,
 				C2BEEDEB557AAAECE4EDB10E /* SubstanceColorTests.swift */,
 				EACB6E5127D2592800940291 /* DecodingTests.swift */,
@@ -2255,6 +2258,7 @@
 				A68600A1BCBE300400173267 /* AssistantToolTests.swift in Sources */,
 				E213A5DDB00B0DF093406B79 /* JournalBackupTests.swift in Sources */,
 				BBA1900C6A266A9D15E36332 /* FormulationTests.swift in Sources */,
+				E665988CD7144101B3FB145E /* LocationPickerTests.swift in Sources */,
 				08AA17335F4E57A79FAAB52D /* WebhookTests.swift in Sources */,
 				09EB66F04CE922480F97A79A /* SubstanceColorTests.swift in Sources */,
 				EA48F89829E6E27C007DA8C5 /* InteractionTests.swift in Sources */,

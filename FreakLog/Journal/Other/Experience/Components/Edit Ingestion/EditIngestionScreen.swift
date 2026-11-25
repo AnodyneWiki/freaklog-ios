@@ -113,7 +113,11 @@ struct EditIngestionScreen: View {
         .sheet(item: $sheetToShow, content: { sheet in
             switch sheet {
             case .editLocation:
-                ChooseLocationScreen(locationManager: locationManager, onDone: { })
+                ChooseLocationScreen(
+                    locationManager: locationManager,
+                    initialLocation: locationManager.selectedLocation,
+                    onDone: locationManager.selectLocation
+                )
             case .editConsumer:
                 EditConsumerScreen(consumerName: $consumerName)
             }
