@@ -159,6 +159,12 @@ struct PersistenceController {
 
     }
 
+    private static let journalStoreWriteLock = NSLock()
+
+    static func withJournalStoreWrite<T>(_ body: () throws -> T) rethrows -> T {
+        try journalStoreWriteLock.withLock(body)
+    }
+
     @MainActor private(set) static var isJournalOperationInProgress = false
 
     @MainActor

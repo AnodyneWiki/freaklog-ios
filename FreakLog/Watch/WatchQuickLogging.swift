@@ -148,20 +148,24 @@ enum WatchQuickLogging {
 
   private static func deleteUndoneIngestions(_ identifiers: [UUID]) async throws {
     let persistence = PersistenceController.shared
-    let ingestions = try persistence.viewContext.fetch(PersistenceController.ingestionsRequest(withIdentifiers: identifiers))
-    guard !ingestions.isEmpty else { return }
-    let cleanUp = await IngestionDeletion.remoteCleanUp(for: ingestions)
     // Save in a dedicated context so a failed undo cannot commit or roll back unrelated edits.
-    try await persistence.container.performBackgroundTask { context in
-      try saveUndoDeletion(identifiers, in: context)
+    let deletedIdentifiers: [UUID] = try await persistence.container.performBackgroundTask { context in
+      try PersistenceController.withJournalStoreWrite {
+        try saveUndoDeletion(identifiers, in: context)
+      }
     }
-    cleanUp()
+    if !deletedIdentifiers.isEmpty {
+      IngestionDeletion.didDelete(identifiers: deletedIdentifiers)
+    }
   }
 
   // Also deletes the experience when these are its only ingestions and it has no notes or ratings.
-  nonisolated static func saveUndoDeletion(_ identifiers: [UUID], in context: NSManagedObjectContext) throws {
+  @discardableResult
+  nonisolated static func saveUndoDeletion(_ identifiers: [UUID], in context: NSManagedObjectContext) throws -> [UUID] {
     let ingestions = try context.fetch(PersistenceController.ingestionsRequest(withIdentifiers: identifiers))
-    guard !ingestions.isEmpty else { return }
+    guard !ingestions.isEmpty else { return [] }
+    let deletedIdentifiers = ingestions.compactMap(\.identifier)
+    WebhookManager.stageMessageDeletion(for: ingestions, in: context)
     if let experience = ingestions.first?.experience,
       Set(experience.ingestionsSorted) == Set(ingestions),
       experience.timedNotesSorted.isEmpty, experience.ratingsUnwrapped.isEmpty, (experience.text ?? "").isEmpty
@@ -171,6 +175,7 @@ enum WatchQuickLogging {
       ingestions.forEach(context.delete)
     }
     try context.save()
+    return deletedIdentifiers
   }
 
   private static let maxNumberOfSuggestions = 30

@@ -29,6 +29,11 @@ struct FreakLog: App {
                         .environmentObject(locationManager)
                         .environmentObject(LeaderboardServerStore.shared)
                         .accentColor(Color.blue)
+                        .onReceive(NotificationCenter.default.publisher(for: WebhookManager.failureNotification)) { notification in
+                            if let message = notification.object as? String {
+                                toastViewModel.showErrorToast(message: message)
+                            }
+                        }
                         .toast(isPresenting: $toastViewModel.isShowingToast, duration: 1) {
                             AlertToast(
                                 displayMode: .alert,

@@ -121,18 +121,21 @@ extension SettingsScreen {
                 do {
                     try PersistenceController.beginJournalOperation()
                     defer { PersistenceController.endJournalOperation() }
-                    let persistence = PersistenceController.shared
-                    let container = persistence.container
-                    let ingestions = try persistence.viewContext.fetch(Ingestion.fetchRequest())
-                    let notes = try persistence.viewContext.fetch(TimedNote.fetchRequest())
-                    let cleanUp = await IngestionDeletion.remoteCleanUp(for: ingestions, timedNotes: notes)
-                    try await container.performBackgroundTask { context in
-                        try PersistenceController.stageJournalDeletion(in: context)
-                        try context.save()
-                        PersistenceController.purgeLocalHistory(in: context)
+                    let container = PersistenceController.shared.container
+                    let identifiers = try await container.performBackgroundTask { context in
+                        try PersistenceController.withJournalStoreWrite {
+                            let ingestions = try context.fetch(Ingestion.fetchRequest())
+                            let notes = try context.fetch(TimedNote.fetchRequest())
+                            let identifiers = ingestions.compactMap(\.identifier)
+                            WebhookManager.stageMessageDeletion(for: ingestions, timedNotes: notes, in: context)
+                            try WebhookManager.stageAllPresetDeletion(in: context)
+                            try PersistenceController.stageJournalDeletion(in: context)
+                            try context.save()
+                            PersistenceController.purgeLocalHistory(in: context)
+                            return identifiers
+                        }
                     }
-                    cleanUp()
-                    await WebhookManager.shared.deleteAllPresetsAndMessages()
+                    IngestionDeletion.didDelete(identifiers: identifiers)
                     showSuccessToast(message: "Delete Successful")
                 } catch {
                     showErrorToast(message: (error as? LocalizedError)?.errorDescription ?? "Delete Failed")

@@ -26,6 +26,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         endCloudKitBackgroundTask()
         if isJournalReady {
             PhoneWatchSession.shared.retryPendingUndos()
+            retryPendingWebhookDeletions()
         } else {
             prepareJournal()
         }
@@ -36,8 +37,15 @@ class AppDelegate: NSObject, UIApplicationDelegate {
             try PersistenceController.shared.runPendingMigrations()
             isJournalReady = true
             PhoneWatchSession.shared.activate()
+            retryPendingWebhookDeletions()
         } catch {
             print("Journal migration failed: \(error)")
+        }
+    }
+
+    private func retryPendingWebhookDeletions() {
+        Task { @MainActor in
+            _ = await WebhookManager.shared.retryPendingDeletions()
         }
     }
 
