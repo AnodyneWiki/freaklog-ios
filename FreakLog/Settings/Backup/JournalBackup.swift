@@ -54,8 +54,6 @@ struct JournalBackup: Codable {
     PersistenceController.anodyneInstanceURLKey,
     PersistenceController.defaultJournalViewKey,
     PersistenceController.isHidingJournalTabSwitcherKey,
-    PersistenceController.leaderboardServersKey,
-    PersistenceController.leaderboardDeviceSeedKey,
     PersistenceController.isOpenLastExperienceSiriTipVisibleKey,
     PersistenceController.isSearchSubstanceSiriTipVisibleKey,
     PersistenceController.isAddIngestionSiriTipVisibleKey,

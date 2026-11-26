@@ -43,10 +43,6 @@ enum GlobalNavigationDestination: Hashable {
     case volumetricDosing
     case administrationRouteInfo
 
-    // leaderboard
-    case leaderboardServers
-    case serverLeaderboard(serverID: UUID)
-
     // settings tab
     case editColors
     case customUnits

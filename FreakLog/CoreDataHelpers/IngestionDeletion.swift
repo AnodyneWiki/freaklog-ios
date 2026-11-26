@@ -1,7 +1,7 @@
 import CoreData
 
-// Deleting ingestions has effects outside CoreData: sent webhook messages are removed and
-// leaderboard servers are told about the deletion. Delete ingestions, timed notes and experiences through here.
+// Deleting ingestions has effects outside CoreData: sent webhook messages are removed.
+// Delete ingestions, timed notes and experiences through here.
 // The local delete happens right away; the network cleanup runs afterwards in the background.
 @MainActor
 enum IngestionDeletion {
@@ -30,7 +30,7 @@ enum IngestionDeletion {
             try PersistenceController.beginJournalOperation()
             defer { PersistenceController.endJournalOperation() }
             let ids = objects.filter { !$0.isDeleted }.map(\.objectID)
-            let identifiers: [UUID] = try await PersistenceController.shared.container.performBackgroundTask { context in
+            try await PersistenceController.shared.container.performBackgroundTask { context in
                 try PersistenceController.withJournalStoreWrite {
                     let rootObjects = try ids.map { try context.existingObject(with: $0) }.filter { !$0.isDeleted }
                     var ingestions: [Ingestion] = []
@@ -50,14 +50,12 @@ enum IngestionDeletion {
                             break
                         }
                     }
-                    let identifiers = ingestions.compactMap(\.identifier)
                     WebhookManager.stageMessageDeletion(for: ingestions, timedNotes: notes, in: context)
                     rootObjects.forEach(context.delete)
                     try PersistenceController.saveJournalChanges(in: context)
-                    return identifiers
                 }
             }
-            didDelete(identifiers: identifiers)
+            didDelete()
             return true
         } catch {
             print("Journal deletion failed: \(error)")
@@ -65,11 +63,9 @@ enum IngestionDeletion {
         }
     }
 
-    static func didDelete(identifiers: [UUID]) {
+    static func didDelete() {
         Task {
-            async let webhooks = WebhookManager.shared.retryPendingDeletions()
-            async let leaderboards: Void = LeaderboardSyncManager.shared.notifyDeletion(identifiers: identifiers)
-            _ = await (webhooks, leaderboards)
+            _ = await WebhookManager.shared.retryPendingDeletions()
         }
     }
 }

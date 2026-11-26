@@ -149,22 +149,21 @@ enum WatchQuickLogging {
   private static func deleteUndoneIngestions(_ identifiers: [UUID]) async throws {
     let persistence = PersistenceController.shared
     // Save in a dedicated context so a failed undo cannot commit or roll back unrelated edits.
-    let deletedIdentifiers: [UUID] = try await persistence.container.performBackgroundTask { context in
+    let didDelete = try await persistence.container.performBackgroundTask { context in
       try PersistenceController.withJournalStoreWrite {
         try saveUndoDeletion(identifiers, in: context)
       }
     }
-    if !deletedIdentifiers.isEmpty {
-      IngestionDeletion.didDelete(identifiers: deletedIdentifiers)
+    if didDelete {
+      IngestionDeletion.didDelete()
     }
   }
 
   // Also deletes the experience when these are its only ingestions and it has no notes or ratings.
   @discardableResult
-  nonisolated static func saveUndoDeletion(_ identifiers: [UUID], in context: NSManagedObjectContext) throws -> [UUID] {
+  nonisolated static func saveUndoDeletion(_ identifiers: [UUID], in context: NSManagedObjectContext) throws -> Bool {
     let ingestions = try context.fetch(PersistenceController.ingestionsRequest(withIdentifiers: identifiers))
-    guard !ingestions.isEmpty else { return [] }
-    let deletedIdentifiers = ingestions.compactMap(\.identifier)
+    guard !ingestions.isEmpty else { return false }
     WebhookManager.stageMessageDeletion(for: ingestions, in: context)
     if let experience = ingestions.first?.experience,
       Set(experience.ingestionsSorted) == Set(ingestions),
@@ -175,7 +174,7 @@ enum WatchQuickLogging {
       ingestions.forEach(context.delete)
     }
     try context.save()
-    return deletedIdentifiers
+    return true
   }
 
   private static let maxNumberOfSuggestions = 30

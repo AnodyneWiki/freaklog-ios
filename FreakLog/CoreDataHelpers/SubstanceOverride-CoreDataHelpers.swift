@@ -55,19 +55,6 @@ extension PersistenceController {
       ?? []
   }
 
-  // The substance's drug class for leaderboards, e.g. "stimulant" rather than "common"
-  func primaryCategory(for substanceName: String) -> String? {
-    Self.primaryCategory(of: categories(for: substanceName))
-  }
-
-  // Tags that say something about a substance but not what kind of drug it is
-  private static let categoryTags: Set = ["common", "habit-forming", "research-chemical", "tentative"]
-
-  // The first category that is not a tag, else the first category
-  static func primaryCategory(of categories: [String]) -> String? {
-    categories.first { !categoryTags.contains($0) } ?? categories.first
-  }
-
   // The user's display name and categories for the substance, merged over all its rows
   func substanceOverride(for substanceName: String) -> SubstanceOverrideCache.Entry? {
     overrideCache.entry(for: substanceName)

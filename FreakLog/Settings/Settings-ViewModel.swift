@@ -71,7 +71,6 @@ extension SettingsScreen {
                     backup.restoreSettings()
                 }
                 TabManager.shared.reload()
-                LeaderboardServerStore.shared.reload()
                 showSuccessToast(message: "Backup Restored")
             case .failure(let error):
                 print("Restoring the backup failed: \(error)")
@@ -122,20 +121,18 @@ extension SettingsScreen {
                     try PersistenceController.beginJournalOperation()
                     defer { PersistenceController.endJournalOperation() }
                     let container = PersistenceController.shared.container
-                    let identifiers = try await container.performBackgroundTask { context in
+                    try await container.performBackgroundTask { context in
                         try PersistenceController.withJournalStoreWrite {
                             let ingestions = try context.fetch(Ingestion.fetchRequest())
                             let notes = try context.fetch(TimedNote.fetchRequest())
-                            let identifiers = ingestions.compactMap(\.identifier)
                             WebhookManager.stageMessageDeletion(for: ingestions, timedNotes: notes, in: context)
                             try WebhookManager.stageAllPresetDeletion(in: context)
                             try PersistenceController.stageJournalDeletion(in: context)
                             try context.save()
                             PersistenceController.purgeLocalHistory(in: context)
-                            return identifiers
                         }
                     }
-                    IngestionDeletion.didDelete(identifiers: identifiers)
+                    IngestionDeletion.didDelete()
                     showSuccessToast(message: "Delete Successful")
                 } catch {
                     showErrorToast(message: (error as? LocalizedError)?.errorDescription ?? "Delete Failed")

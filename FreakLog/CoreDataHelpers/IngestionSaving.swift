@@ -1,7 +1,7 @@
 import CoreData
 
-// Saving an ingestion has effects outside CoreData: a new one is sent to the chosen webhooks, an edited one
-// updates the webhook messages already sent for it, and either way leaderboard servers are synced.
+// Saving an ingestion has effects outside CoreData: a new one is sent to the chosen webhooks, and an edited one
+// updates the webhook messages already sent for it.
 // Save added and edited ingestions through here. The live activity follows the saved data by itself.
 @MainActor
 enum IngestionSaving {
@@ -30,9 +30,6 @@ enum IngestionSaving {
             } else {
                 WebhookManager.shared.editWebhookMessages(for: ingestion)
             }
-        }
-        Task {
-            await LeaderboardSyncManager.shared.syncAll()
         }
     }
 }

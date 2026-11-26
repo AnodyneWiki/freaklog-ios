@@ -97,9 +97,6 @@ struct SettingsContent: View {
                     NavigationLink(value: GlobalNavigationDestination.assistantSettings) {
                         Label("Assistant", systemImage: "text.bubble")
                     }
-                    NavigationLink(value: GlobalNavigationDestination.leaderboardServers) {
-                        Label("Leaderboard", systemImage: "chart.bar.xaxis")
-                    }
                     NavigationLink(value: GlobalNavigationDestination.tabSettings) {
                         Label("Customize Tabs", systemImage: "rectangle.stack")
                     }
@@ -107,7 +104,7 @@ struct SettingsContent: View {
             }
             Section(
                 header: Text("Journal Data"),
-                footer: Text("Use a FreakLog backup to restore your journal and settings in FreakLog. Backups include webhook addresses and leaderboard servers, so keep them private. Export JSON to share your journal with compatible apps. FreakLog can import both formats.")
+                footer: Text("Use a FreakLog backup to restore your journal and settings in FreakLog. Backups include webhook addresses, so keep them private. Export JSON to share your journal with compatible apps. FreakLog can import both formats.")
             ) {
                 Button {
                     exportBackup()

@@ -209,7 +209,7 @@ final class JournalBackupTests: XCTestCase {
     source.set(true, forKey: PersistenceController.isHidingDosageDotsKey)
     source.set(48, forKey: PersistenceController.dynamicExperienceRangeHoursKey)
     source.set("Sam", forKey: PersistenceController.webhookUsernameKey)
-    source.set(Data([1, 2, 3]), forKey: PersistenceController.leaderboardServersKey)
+    source.set(Data([1, 2, 3]), forKey: PersistenceController.hiddenTabsKey)
     source.set(true, forKey: PersistenceController.isICloudSyncEnabledKey)
     let backup = try JournalBackup(
       context: PersistenceController(inMemory: true).viewContext,
@@ -223,7 +223,7 @@ final class JournalBackupTests: XCTestCase {
     XCTAssertTrue(target.bool(forKey: PersistenceController.isHidingDosageDotsKey))
     XCTAssertEqual(target.object(forKey: PersistenceController.dynamicExperienceRangeHoursKey) as? Int, 48)
     XCTAssertEqual(target.string(forKey: PersistenceController.webhookUsernameKey), "Sam")
-    XCTAssertEqual(target.data(forKey: PersistenceController.leaderboardServersKey), Data([1, 2, 3]))
+    XCTAssertEqual(target.data(forKey: PersistenceController.hiddenTabsKey), Data([1, 2, 3]))
     // Not in the backup, so back to its default
     XCTAssertNil(target.object(forKey: PersistenceController.webhookTemplateKey))
     // About the device, so neither written nor restored

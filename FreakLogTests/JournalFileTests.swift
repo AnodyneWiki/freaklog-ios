@@ -300,15 +300,6 @@ final class JournalFileTests: XCTestCase {
         XCTAssertNil(importedOverrides.first { $0.substanceName == "Ketamine" }?.categoryList)
     }
 
-    func testPrimaryCategorySkipsTags() {
-        // Overrides saved before toggling kept the order had the category list's order, common first
-        XCTAssertEqual(PersistenceController.primaryCategory(of: ["common", "stimulant"]), "stimulant")
-        XCTAssertEqual(PersistenceController.primaryCategory(of: ["research-chemical", "tentative", "opioid"]), "opioid")
-        // Only tags: Cannabis keeps sending its first category
-        XCTAssertEqual(PersistenceController.primaryCategory(of: ["habit-forming", "common"]), "habit-forming")
-        XCTAssertNil(PersistenceController.primaryCategory(of: []))
-    }
-
     func testMergedOverrideDependsOnlyOnValues() {
         let named = SubstanceOverrideCache.Entry(displayName: "Coffee", categories: [])
         let categorized = SubstanceOverrideCache.Entry(displayName: nil, categories: ["stimulant"])

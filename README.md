@@ -15,7 +15,7 @@ The journal includes offline harm reduction reference data, experience timelines
 - **Substance customization.** Rename substances, set categories, override dose and duration data by route, and choose colors with suggested swatches, the system color picker, or hex codes.
 - **AnodyneWiki integration.** Look up substances on an instance of your choice and see logged dose tiers, timings, notes, legal status, reagent tests, molecular structures, and experience reports alongside PsychonautWiki data. [AnodyneWiki](https://anodyne.wiki)
 - **iCloud sync and backups.** Sync your journal with iCloud or export a backup of your journal, substance customizations, app settings, and assistant model profiles. Assistant API keys stay in the device Keychain.
-- **Webhooks and leaderboards.** Send ingestion and timed-note updates to multiple Discord-compatible webhooks, or opt in to sharing ingestions with leaderboard servers you select.
+- **Webhooks.** Send ingestion and timed-note updates to multiple Discord-compatible webhooks.
 
 **Triple-tap the closed eye in Settings to show all PsychonautWiki substances.**
 

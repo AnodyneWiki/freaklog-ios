@@ -64,7 +64,7 @@ final class PhoneWatchSession: NSObject {
       guard let data = try? WatchQuickLog.encode(WatchQuickLogging.suggestions()) else { return [:] }
       return [WatchQuickLog.suggestionsKey: data]
     }
-    // Webhooks and leaderboards are sent after saving, which needs time when launched in the background
+    // Webhooks are sent after saving, which needs time when launched in the background
     let backgroundTask = UIApplication.shared.beginBackgroundTask()
     defer {
       Task {

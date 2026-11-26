@@ -45,8 +45,6 @@ struct PersistenceController {
     static let isAssistantWebAccessEnabledKey = "isAssistantWebAccessEnabled"
     static let defaultJournalViewKey = "defaultJournalView"
     static let isHidingJournalTabSwitcherKey = "isHidingJournalTabSwitcher"
-    static let leaderboardServersKey = "leaderboardServers"
-    static let leaderboardDeviceSeedKey = "leaderboardDeviceSeed"
     static let isOpenLastExperienceSiriTipVisibleKey = "isOpenLastExperienceSiriTipVisible"
     static let isSearchSubstanceSiriTipVisibleKey = "isSearchSubstanceSiriTipVisible"
     static let isAddIngestionSiriTipVisibleKey = "isAddIngestionSiriTipVisible"
@@ -720,16 +718,6 @@ struct PersistenceController {
             NSSortDescriptor(keyPath: \ExperienceLocation.legacyExperience?.creationDate, ascending: false),
         ]
         r.fetchLimit = limit
-        return (try? viewContext.fetch(r)) ?? []
-    }
-
-    func getPersonalIngestions(from startDate: Date, to endDate: Date) -> [Ingestion] {
-        let r = Self.personalIngestionsRequest()
-        r.sortDescriptors = [NSSortDescriptor(keyPath: \Ingestion.time, ascending: true)]
-        r.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            r.predicate!,
-            NSPredicate(format: "time >= %@ AND time < %@", startDate as NSDate, endDate as NSDate),
-        ])
         return (try? viewContext.fetch(r)) ?? []
     }
 

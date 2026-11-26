@@ -85,12 +85,6 @@ func getScreen(from destination: GlobalNavigationDestination) -> some View {
             CustomUnitsScreen()
         case .formulations:
             FormulationsScreen()
-        case .leaderboardServers:
-            LeaderboardServersScreen()
-                .environmentObject(LeaderboardServerStore.shared)
-        case let .serverLeaderboard(serverID):
-            ServerLeaderboardScreen(serverID: serverID)
-                .environmentObject(LeaderboardServerStore.shared)
         case .webhookSettings:
             WebhooksScreen()
         case .webhookArchive:
