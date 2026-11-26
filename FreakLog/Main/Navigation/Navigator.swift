@@ -28,6 +28,14 @@ class Navigator: ObservableObject {
         selectedCategories.removeAll()
     }
 
+    func resetPaths() {
+        statsTabPath = NavigationPath()
+        journalTabPath = NavigationPath()
+        substancesTabPath = NavigationPath()
+        saferTabPath = NavigationPath()
+        settingsTabPath = NavigationPath()
+    }
+
     static func pathKeyPath(for tab: Tab) -> ReferenceWritableKeyPath<Navigator, NavigationPath> {
         switch tab {
         case .stats: \.statsTabPath

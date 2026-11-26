@@ -4,6 +4,130 @@ import XCTest
 
 @MainActor
 final class JournalFileTests: XCTestCase {
+    func testAbortedReplacementLeavesJournalIntactAfterAnotherSave() throws {
+        enum TestError: Error { case abort }
+
+        let persistence = PersistenceController(inMemory: true)
+        let viewContext = persistence.viewContext
+        let original = Experience.create(at: .now, title: "Original", in: viewContext)
+        try viewContext.save()
+
+        do {
+            let edit = try persistence.journalEditContext()
+            XCTAssertThrowsError(try SettingsScreen.ViewModel.replaceJournal(in: edit, removeWebhookMessages: true) {
+                try PersistenceController.stageJournalDeletion(in: edit)
+                throw TestError.abort
+            })
+        }
+
+        original.title = "Edited after failure"
+        try viewContext.save()
+        let check = try persistence.journalEditContext()
+        XCTAssertEqual(try check.fetch(Experience.fetchRequest()).map(\.title), ["Edited after failure"])
+    }
+
+    func testReplacementQueuesOnlyDiscardedWebhookMessagesWhenSelected() throws {
+        for removeWebhookMessages in [true, false] {
+            let persistence = PersistenceController(inMemory: true)
+            let context = persistence.viewContext
+            let url = "https://example.invalid/webhooks/test"
+
+            func insert(messageID: String, in context: NSManagedObjectContext) {
+                let ingestion = Ingestion(context: context)
+                ingestion.identifier = UUID()
+                let message = WebhookMessage(context: context)
+                message.ingestion = ingestion
+                message.messageId = messageID
+                message.destinationURL = url
+            }
+
+            insert(messageID: "discarded", in: context)
+            insert(messageID: "retained", in: context)
+            try context.save()
+
+            let edit = try persistence.journalEditContext()
+            try SettingsScreen.ViewModel.replaceJournal(in: edit, removeWebhookMessages: removeWebhookMessages) {
+                try PersistenceController.stageJournalDeletion(in: edit)
+                insert(messageID: "retained", in: edit)
+            }
+
+            let check = try persistence.journalEditContext()
+            XCTAssertEqual(
+                try check.fetch(WebhookDeletion.fetchRequest()).compactMap(\.messageId),
+                removeWebhookMessages ? ["discarded"] : [])
+        }
+    }
+
+    func testIsolatedDeletionUpdatesStoredExperienceSortDate() throws {
+        let persistence = PersistenceController(inMemory: true)
+        let context = persistence.viewContext
+        let firstTime = Date(timeIntervalSince1970: 1_700_000_000)
+        let secondTime = firstTime.addingTimeInterval(3_600)
+        let experience = Experience.create(at: firstTime, in: context)
+        let first = Ingestion(context: context)
+        first.time = firstTime
+        first.experience = experience
+        let second = Ingestion(context: context)
+        second.time = secondTime
+        second.experience = experience
+        try context.save()
+
+        let edit = try persistence.journalEditContext()
+        edit.delete(try PersistenceController.journalObject(first, in: edit))
+        try PersistenceController.saveJournalChanges(in: edit)
+
+        let check = try persistence.journalEditContext()
+        XCTAssertEqual(try PersistenceController.journalObject(experience, in: check).sortDate, secondTime)
+    }
+
+    func testTogglingICloudSyncResetsStaleObjectsAndNotifiesViews() throws {
+        let originalFlag = UserDefaults.standard.object(forKey: PersistenceController.isICloudSyncEnabledKey)
+        defer {
+            if let originalFlag {
+                UserDefaults.standard.set(originalFlag, forKey: PersistenceController.isICloudSyncEnabledKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: PersistenceController.isICloudSyncEnabledKey)
+            }
+        }
+        UserDefaults.standard.set(false, forKey: PersistenceController.isICloudSyncEnabledKey)
+
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("ICloudToggle-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let persistence = PersistenceController(inMemory: false)
+        let storeURL = directory.appendingPathComponent("Main.sqlite")
+        let description = NSPersistentStoreDescription(url: storeURL)
+        description.configuration = "Local"
+        description.setOption(true as NSNumber, forKey: NSPersistentHistoryTrackingKey)
+        persistence.container.persistentStoreDescriptions = [description]
+        try persistence.loadData()
+
+        let ingestion = Ingestion(context: persistence.viewContext)
+        ingestion.substanceName = "MDMA"
+        ingestion.time = .now
+        try persistence.viewContext.save()
+
+        var reloadNotifications = 0
+        let observer = NotificationCenter.default.addObserver(
+            forName: PersistenceController.storeDidReloadNotification,
+            object: nil,
+            queue: nil
+        ) { _ in
+            reloadNotifications += 1
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        try persistence.updateCloudKitSyncStatus(true)
+        XCTAssertEqual(reloadNotifications, 1)
+        XCTAssertTrue(persistence.viewContext.registeredObjects.isEmpty)
+        XCTAssertEqual(try persistence.viewContext.fetch(Ingestion.fetchRequest()).first?.substanceName, "MDMA")
+
+        try persistence.updateCloudKitSyncStatus(false)
+        XCTAssertEqual(reloadNotifications, 2)
+        XCTAssertEqual(try persistence.viewContext.fetch(Ingestion.fetchRequest()).first?.substanceName, "MDMA")
+    }
+
     func testJournalImportRequiresAnExperiencesArray() throws {
         let customOnly = #"{"customSubstances":[{"name":"Example","units":"g","description":""}]}"#
         let legacyCustomOnly = #"{"exportSource":"Android Journal","customUnits":[{"id":"1","name":"Scoop"}]}"#

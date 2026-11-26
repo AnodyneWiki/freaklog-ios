@@ -25,35 +25,33 @@ enum IngestionDeletion {
         await delete([customUnit])
     }
 
+    static let failureNotification = Notification.Name("JournalDeletionFailed")
+
     private static func delete(_ objects: [NSManagedObject]) async -> Bool {
         do {
-            try PersistenceController.beginJournalOperation()
-            defer { PersistenceController.endJournalOperation() }
-            let ids = objects.filter { !$0.isDeleted }.map(\.objectID)
-            try await PersistenceController.shared.container.performBackgroundTask { context in
-                try PersistenceController.withJournalStoreWrite {
-                    let rootObjects = try ids.map { try context.existingObject(with: $0) }.filter { !$0.isDeleted }
-                    var ingestions: [Ingestion] = []
-                    var notes: [TimedNote] = []
-                    for object in rootObjects {
-                        switch object {
-                        case let ingestion as Ingestion:
-                            ingestions.append(ingestion)
-                        case let note as TimedNote:
-                            notes.append(note)
-                        case let experience as Experience:
-                            ingestions += experience.ingestionsSorted
-                            notes += experience.timedNotesSorted
-                        case let unit as CustomUnit:
-                            ingestions += unit.ingestionsUnwrapped
-                        default:
-                            break
-                        }
+            let context = try PersistenceController.shared.journalEditContext()
+            try PersistenceController.withJournalStoreWrite {
+                let rootObjects = try objects.filter { !$0.isDeleted }.map { try PersistenceController.journalObject($0, in: context) }
+                var ingestions: [Ingestion] = []
+                var notes: [TimedNote] = []
+                for object in rootObjects {
+                    switch object {
+                    case let ingestion as Ingestion:
+                        ingestions.append(ingestion)
+                    case let note as TimedNote:
+                        notes.append(note)
+                    case let experience as Experience:
+                        ingestions += experience.ingestionsSorted
+                        notes += experience.timedNotesSorted
+                    case let unit as CustomUnit:
+                        ingestions += unit.ingestionsUnwrapped
+                    default:
+                        break
                     }
-                    WebhookManager.stageMessageDeletion(for: ingestions, timedNotes: notes, in: context)
-                    rootObjects.forEach(context.delete)
-                    try PersistenceController.saveJournalChanges(in: context)
                 }
+                WebhookManager.stageMessageDeletion(for: ingestions, timedNotes: notes, in: context)
+                rootObjects.forEach(context.delete)
+                try PersistenceController.saveJournalChanges(in: context)
             }
             didDelete()
             return true
@@ -65,7 +63,9 @@ enum IngestionDeletion {
 
     static func didDelete() {
         Task {
-            _ = await WebhookManager.shared.retryPendingDeletions()
+            if !(await WebhookManager.shared.retryPendingDeletions()) {
+                NotificationCenter.default.post(name: failureNotification, object: "Webhook cleanup will retry")
+            }
         }
     }
 }

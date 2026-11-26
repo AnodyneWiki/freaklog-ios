@@ -9,8 +9,6 @@ struct PersistenceController {
     let roaCache: ResolvedRoaCache
     let overrideCache: SubstanceOverrideCache
 
-    private var isInitialized = false
-
     static let needsToSeeWelcomeKey = "needsToSeeWelcome"
     static let isEyeOpenKey1 = "isEyeOpen"
     static let isEyeOpenKey2 = "isEyeOpen2"
@@ -56,6 +54,7 @@ struct PersistenceController {
     static let hasBeenMigrated7Key = "hasBeenMigrated7"
     static let hasBeenMigrated8Key = "hasBeenMigrated8"
     static let hasBeenMigrated9Key = "hasBeenMigrated9"
+    private static let didRepairMissingSortDatesKey = "didRepairMissingSortDates"
     static let openUntilRatedCountKey = "openUntilRatedCount"
     static let didInitializeCloudKitSchemaKey = "didInitializeCloudKitSchema"
 
@@ -99,16 +98,11 @@ struct PersistenceController {
         }
 
         if inMemory {
-            loadInMemoryStores(description: container.persistentStoreDescriptions.first)
-            isInitialized = true
+            loadInMemoryStores()
         }
     }
 
-    public func loadData(_ app: UIApplication) {
-        tryLoadPersistentStores(app)
-    }
-
-    private func loadInMemoryStores(description: NSPersistentStoreDescription?) {
+    private func loadInMemoryStores() {
         let description = NSPersistentStoreDescription()
         description.type = NSInMemoryStoreType
         container.persistentStoreDescriptions = [description]
@@ -122,24 +116,13 @@ struct PersistenceController {
         viewContext.automaticallyMergesChangesFromParent = true
     }
 
-    private func tryLoadPersistentStores(_ app: UIApplication) {
-        if isInitialized { return }
-        container.loadPersistentStores { description, error in
-            if let error = error {
-                let nsError = error as NSError
-                if (nsError.domain == "NSCocoaErrorDomain" && nsError.code == 256 && nsError.userInfo["NSSQLiteErrorDomain"] as? Int == 23) {
-                    exit(0)
-                }
-                else {
-                    fatalError("Failed to load Core Data stack: \(error)")
-                }
-            }
-        }
-
-        
+    @MainActor
+    func loadData() throws {
+        guard container.persistentStoreCoordinator.persistentStores.isEmpty else { return }
+        try loadStore(using: container.persistentStoreDescriptions)
         viewContext.automaticallyMergesChangesFromParent = true
         viewContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
-        
+
         // Pushes the schema to the CloudKit development environment. This blocks launch and fails against
         // production and without sync enabled (retrying on every launch), so only debug builds with sync try it.
         #if DEBUG
@@ -153,8 +136,6 @@ struct PersistenceController {
             }
         }
         #endif
-
-
     }
 
     private static let journalStoreWriteLock = NSLock()
@@ -196,6 +177,8 @@ struct PersistenceController {
         try context.save()
     }
 
+    static let storeDidReloadNotification = Notification.Name("JournalStoreDidReload")
+
     @MainActor
     func updateCloudKitSyncStatus(_ enabled: Bool) throws {
         try Self.beginJournalOperation()
@@ -213,17 +196,33 @@ struct PersistenceController {
             ? NSPersistentCloudKitContainerOptions(containerIdentifier: Self.cloudKitContainerIdentifier) : nil
         description.setOption(enabled as NSNumber, forKey: NSPersistentStoreRemoteChangeNotificationPostOptionKey)
 
-        try coordinator.remove(store)
+        // Removing the store invalidates every NSManagedObject held by viewContext and live fetches.
+        var didRemoveStore = false
         do {
-            try loadStore(using: [description])
+            try Self.withJournalStoreWrite {
+                try coordinator.remove(store)
+                didRemoveStore = true
+                do {
+                    try loadStore(using: [description])
+                } catch {
+                    try loadStore(using: original)
+                    throw error
+                }
+            }
         } catch {
-            try loadStore(using: original)
+            if didRemoveStore {
+                viewContext.reset()
+                NotificationCenter.default.post(name: Self.storeDidReloadNotification, object: nil)
+            }
             throw error
         }
         UserDefaults.standard.set(enabled, forKey: Self.isICloudSyncEnabledKey)
+        viewContext.reset()
+        NotificationCenter.default.post(name: Self.storeDidReloadNotification, object: nil)
     }
 
     private func loadStore(using descriptions: [NSPersistentStoreDescription]) throws {
+        descriptions.forEach { $0.shouldAddStoreAsynchronously = false }
         container.persistentStoreDescriptions = descriptions
         var loadError: Error?
         container.loadPersistentStores { _, error in loadError = error }
@@ -273,6 +272,7 @@ struct PersistenceController {
             (Self.hasBeenMigrated7Key, migrateRemoveDuplicateCompanions),
             (Self.hasBeenMigrated8Key, migrateFillPartialSubstanceOverrides),
             (Self.hasBeenMigrated9Key, migrateColorsToHex),
+            (Self.didRepairMissingSortDatesKey, repairMissingSortDates),
         ]
         for migration in migrations where !defaults.bool(forKey: migration.key) {
             let context = container.newBackgroundContext()
@@ -307,6 +307,14 @@ struct PersistenceController {
         let experienceFetchRequest = Experience.fetchRequest()
         let allExperiences = try context.fetch(experienceFetchRequest)
         for experience in allExperiences {
+            experience.sortDate = experience.ingestionsSorted.first?.time ?? experience.creationDate
+        }
+    }
+
+    private func repairMissingSortDates(_ context: NSManagedObjectContext) throws {
+        let request = Experience.fetchRequest()
+        request.predicate = NSPredicate(format: "sortDate == nil")
+        for experience in try context.fetch(request) {
             experience.sortDate = experience.ingestionsSorted.first?.time ?? experience.creationDate
         }
     }

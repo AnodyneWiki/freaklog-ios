@@ -1,5 +1,6 @@
 import CoreData
 import Foundation
+import UniformTypeIdentifiers
 
 extension SettingsScreen {
     @MainActor
@@ -10,35 +11,43 @@ extension SettingsScreen {
 
         // The journal in the format the Android app reads
         func exportData() {
-            do {
-                let context = PersistenceController.shared.viewContext
-                let journalFile = try JournalFile(
-                    experiences: context.fetch(PersistenceController.experiencesRequest()),
+            export(contentType: .json, suffix: "") { context in
+                let journal = try JournalFile(
+                    experiences: context.fetch(PersistenceController.experiencesRequest(prefetchingIngestions: true)),
                     customSubstances: context.fetch(PersistenceController.customSubstancesRequest()),
                     customUnits: context.fetch(CustomUnit.fetchRequest()),
                     substanceOverrideRoas: context.fetch(PersistenceController.standaloneCustomRoasRequest()),
                     substanceOverrides: context.fetch(PersistenceController.substanceOverridesRequest()),
                     formulations: context.fetch(PersistenceController.formulationsRequest()))
-                exportedFile = try ExportedFile(data: JSONEncoder().encode(journalFile), filename: "\(appName) \(Self.fileDate)")
-                isExporting = true
-            } catch {
-                showErrorToast(message: "Export failed. \(error.localizedDescription)")
+                return try JSONEncoder().encode(journal)
             }
         }
 
         // Everything, to restore exactly
         func exportBackup() {
             let appVersion = getCurrentAppVersion()
+            export(contentType: .freakLogBackup, suffix: " Backup") { context in
+                try JournalBackup(context: context, appVersion: appVersion).fileData()
+            }
+        }
+
+        private func export(
+            contentType: UTType,
+            suffix: String,
+            makeData: @escaping @Sendable (NSManagedObjectContext) throws -> Data
+        ) {
             Task {
                 do {
+                    try PersistenceController.beginJournalOperation()
+                    defer { PersistenceController.endJournalOperation() }
                     let data = try await PersistenceController.shared.container.performBackgroundTask { context in
-                        try JournalBackup(context: context, appVersion: appVersion).fileData()
+                        try context.setQueryGenerationFrom(.current)
+                        return try makeData(context)
                     }
-                    exportedFile = ExportedFile(data: data, filename: "\(appName) Backup \(Self.fileDate)", contentType: .freakLogBackup)
+                    exportedFile = ExportedFile(data: data, filename: "\(appName)\(suffix) \(Self.fileDate)", contentType: contentType)
                     isExporting = true
                 } catch {
-                    print("Backup failed: \(error)")
-                    showErrorToast(message: "Backup Failed")
+                    showErrorToast(message: (error as? LocalizedError)?.errorDescription ?? "Export Failed")
                 }
             }
         }
@@ -51,34 +60,7 @@ extension SettingsScreen {
                 timeSeparator: .omitted))
         }
 
-        // Restores a backup exactly, settings included: everything is replaced in one save, so a backup that can't be
-        // restored leaves the journal as it was
-        private func importBackup(_ backup: JournalBackup) async {
-            let container = PersistenceController.shared.container
-            let result: Result<Void, Error> = await container.performBackgroundTask { context in
-                context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
-                do {
-                    try backup.restore(into: context)
-                    try context.save()
-                    return .success(())
-                } catch {
-                    return .failure(error)
-                }
-            }
-            switch result {
-            case .success:
-                await AnodyneClient.shared.applyInstanceChange {
-                    backup.restoreSettings()
-                }
-                TabManager.shared.reload()
-                showSuccessToast(message: "Backup Restored")
-            case .failure(let error):
-                print("Restoring the backup failed: \(error)")
-                showErrorToast(message: (error as? JournalBackupError)?.errorDescription ?? "Import Failed")
-            }
-        }
-
-        func importFile(_ url: URL) {
+        func importFile(_ url: URL, removeWebhookMessages: Bool) {
             Task {
                 do {
                     try PersistenceController.beginJournalOperation()
@@ -88,31 +70,71 @@ extension SettingsScreen {
                         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                         return try Data(contentsOf: url)
                     }.value
+                    let backup = try await Task.detached(priority: .userInitiated) { try JournalBackup.read(data) }.value
                     let container = PersistenceController.shared.container
-
-                    // A backup restores everything; other files are journal files
-                    if let backup = try await Task.detached(priority: .userInitiated, operation: {
-                        try JournalBackup.read(data)
-                    }).value {
-                        await importBackup(backup)
-                        return
+                    let retainInFlightMessages = removeWebhookMessages ? nil : WebhookManager.shared.makeInFlightRetentionCommit()
+                    if let backup {
+                        try await container.performBackgroundTask { context in
+                            try Self.replaceJournal(
+                                in: context,
+                                removeWebhookMessages: removeWebhookMessages,
+                                retainInFlightMessages: retainInFlightMessages
+                            ) {
+                                try backup.restore(into: context)
+                            }
+                        }
+                    } else {
+                        let file = try await Task.detached(priority: .userInitiated) { try JournalFile.read(data) }.value
+                        try await container.performBackgroundTask { context in
+                            try Self.replaceJournal(
+                                in: context,
+                                removeWebhookMessages: removeWebhookMessages,
+                                retainInFlightMessages: retainInFlightMessages
+                            ) {
+                                try PersistenceController.stageJournalDeletion(in: context)
+                                file.insert(into: context)
+                            }
+                            PersistenceController.purgeLocalHistory(in: context)
+                        }
                     }
-
-                    // Decode off the main thread first; the view model, and so this task, is main-actor isolated
-                    let file = try await Task.detached(priority: .userInitiated) {
-                        try JournalFile.read(data)
-                    }.value
-                    
-                    try await container.performBackgroundTask { context in
-                        context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
-                        try file.replaceJournal(in: context)
+                    if removeWebhookMessages { IngestionDeletion.didDelete() }
+                    if let backup {
+                        await AnodyneClient.shared.applyInstanceChange { backup.restoreSettings() }
+                        TabManager.shared.reload()
                     }
-                    showSuccessToast(message: "Import Successful")
+                    showSuccessToast(message: backup == nil ? "Import Successful" : "Backup Restored")
                 } catch {
-                    print("Import failed: \(error)")
                     showErrorToast(message: (error as? LocalizedError)?.errorDescription ?? "Import Failed")
                 }
             }
+        }
+
+        nonisolated static func replaceJournal(
+            in context: NSManagedObjectContext,
+            removeWebhookMessages: Bool,
+            retainInFlightMessages: (@Sendable () -> Void)? = nil,
+            replace: () throws -> Void
+        ) throws {
+            try PersistenceController.withJournalStoreWrite {
+                context.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
+                var didSave = false
+                defer { if !didSave { context.rollback() } }
+                let outgoingMessages = removeWebhookMessages ? try messageDestinations(in: context) : []
+                try replace()
+                context.processPendingChanges()
+                if removeWebhookMessages {
+                    for destination in outgoingMessages.subtracting(try messageDestinations(in: context)) {
+                        destination.stage(in: context)
+                    }
+                }
+                try context.save()
+                didSave = true
+                retainInFlightMessages?()
+            }
+        }
+
+        private nonisolated static func messageDestinations(in context: NSManagedObjectContext) throws -> Set<WebhookManager.Destination> {
+            try Set(context.fetch(WebhookMessage.fetchRequest()).compactMap(WebhookManager.Destination.init))
         }
 
         func deleteEverything() {
