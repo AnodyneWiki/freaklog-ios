@@ -4,20 +4,12 @@ struct ExperienceToolbarContent: View {
     @ObservedObject var experience: Experience
     @Binding var sheetToShow: ExperienceScreen.SheetOption?
     @Binding var isShowingDeleteConfirmation: Bool
-    let canAddIngestion: Bool
-    let addIngestion: () -> Void
 
     @AppStorage(PersistenceController.isEyeOpenKey2) private var isEyeOpen: Bool = false
-    @AppStorage(PersistenceController.isAssistantEnabledKey) private var isAssistantEnabled = false
 
     var body: some View {
         Group {
             Menu {
-                if canAddIngestion {
-                    Button(action: addIngestion) {
-                        Label("Add Ingestion", systemImage: "plus")
-                    }
-                }
                 Button {
                     sheetToShow = .addTimedNote
                 } label: {
@@ -30,34 +22,17 @@ struct ExperienceToolbarContent: View {
                         Label("Add Rating", systemImage: "plus.forwardslash.minus")
                     }
                 }
+                if experience.location == nil {
+                    Button {
+                        sheetToShow = .addLocation
+                    } label: {
+                        Label("Add Location", systemImage: "mappin.and.ellipse")
+                    }
+                }
             } label: {
                 Label("Add", systemImage: "plus")
             }
             Menu {
-                if isAssistantEnabled {
-                    Section {
-                        Button {
-                            sheetToShow = .assistant(prompt: AssistantChat.summaryPrompt)
-                        } label: {
-                            Label("Summarize Session", systemImage: "doc.text.magnifyingglass")
-                        }
-                        Button {
-                            sheetToShow = .assistant(prompt: nil)
-                        } label: {
-                            Label("Ask Assistant", systemImage: "text.bubble")
-                        }
-                    }
-                }
-                Button {
-                    sheetToShow = .editNotes
-                } label: {
-                    Label("Edit Notes", systemImage: "pencil")
-                }
-                Button {
-                    sheetToShow = .editTitle
-                } label: {
-                    Label("Edit Title", systemImage: "pencil")
-                }
                 let isFavorite = experience.isFavorite
                 Button {
                     experience.isFavorite = !isFavorite
@@ -69,12 +44,15 @@ struct ExperienceToolbarContent: View {
                         Label("Mark Favorite", systemImage: "star")
                     }
                 }
-                if experience.location == nil {
-                    Button {
-                        sheetToShow = .addLocation
-                    } label: {
-                        Label("Add Location", systemImage: "plus")
-                    }
+                Button {
+                    sheetToShow = .editNotes
+                } label: {
+                    Label("Edit Notes", systemImage: "pencil")
+                }
+                Button {
+                    sheetToShow = .editTitle
+                } label: {
+                    Label("Edit Title", systemImage: "pencil")
                 }
                 Button(role: .destructive) {
                     isShowingDeleteConfirmation.toggle()

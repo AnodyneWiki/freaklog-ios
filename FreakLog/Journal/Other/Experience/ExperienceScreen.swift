@@ -256,9 +256,7 @@ struct ExperienceScreen: View {
                 ExperienceToolbarContent(
                     experience: experience,
                     sheetToShow: $sheetToShow,
-                    isShowingDeleteConfirmation: $isShowingDeleteConfirmation,
-                    canAddIngestion: isCurrent || isEyeOpen || experience.creationDateUnwrapped.distance(to: .now) < 3 * 60 * 60,
-                    addIngestion: addIngestion
+                    isShowingDeleteConfirmation: $isShowingDeleteConfirmation
                 )
             }
         }
