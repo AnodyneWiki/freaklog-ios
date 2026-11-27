@@ -119,6 +119,7 @@ struct ExperienceScreen: View {
                         HStack {
                             Text(experience.sortDateUnwrapped, format: Date.FormatStyle().day().month().year().weekday(.abbreviated))
                             Spacer()
+                            timeDisplayMenu
                             if !myIngestions.isEmpty {
                                 NavigationLink(value: GlobalNavigationDestination.timeline(
                                     timelineModel: timelineModel,
@@ -254,9 +255,9 @@ struct ExperienceScreen: View {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
                 ExperienceToolbarContent(
                     experience: experience,
-                    saveableTimeDisplayStyle: $saveableTimeDisplayStyle,
                     sheetToShow: $sheetToShow,
                     isShowingDeleteConfirmation: $isShowingDeleteConfirmation,
+                    canAddIngestion: isCurrent || isEyeOpen || experience.creationDateUnwrapped.distance(to: .now) < 3 * 60 * 60,
                     addIngestion: addIngestion
                 )
             }
@@ -277,6 +278,19 @@ struct ExperienceScreen: View {
                 Text("This will also delete all of its ingestions.")
             }
         )
+    }
+
+    private var timeDisplayMenu: some View {
+        Menu {
+            Picker("Time Display", selection: $saveableTimeDisplayStyle) {
+                ForEach(SaveableTimeDisplayStyle.allCases) { style in
+                    Text(style.text).tag(style)
+                }
+            }
+        } label: {
+            Label("Time Display", systemImage: "timer")
+                .labelStyle(.iconOnly)
+        }
     }
 
     private func delete() {
