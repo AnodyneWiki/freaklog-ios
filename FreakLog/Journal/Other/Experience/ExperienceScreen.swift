@@ -18,6 +18,7 @@ struct ExperienceScreen: View {
     @AppStorage(PersistenceController.independentSubstanceHeightKey) var areSubstanceHeightsIndependent: Bool = true
     @AppStorage(PersistenceController.isOpenLastExperienceSiriTipVisibleKey) private var isSiriTipVisible = false
     @AppStorage(PersistenceController.fabButtonPositionKey) var fabButtonPosition: FabButtonPosition = .right
+    @AppStorage(PersistenceController.isAssistantEnabledKey) private var isAssistantEnabled = false
 
     @State private var isShowingDeleteError = false
     @Environment(\.dismiss) var dismiss
@@ -63,17 +64,29 @@ struct ExperienceScreen: View {
         let isCurrent = experience.isCurrent
         let timeDisplayStyle = saveableTimeDisplayStyle.resolved(isCurrent: isCurrent)
         let myIngestions = experience.myIngestionsSorted
+        let timedNotesSorted = experience.timedNotesSorted
         let firstIngestionTime = experience.ingestionsSorted.first?.time
         FabPosition(alignment: fabButtonPosition.alignment) {
             let threeHours: TimeInterval = 3*60*60
-            if isCurrent || experience.creationDateUnwrapped.distance(to: .now) < threeHours {
-                AddFabButton(addIngestion: addIngestion) {
-                    sheetToShow = .addTimedNote
+            VStack(spacing: 12) {
+                if isAssistantEnabled {
+                    Button {
+                        sheetToShow = .assistant(prompt: nil)
+                    } label: {
+                        Label("Assistant", systemImage: "text.bubble")
+                            .labelStyle(FabLabelStyle(isSecondary: true))
+                    }
+                    .buttonStyle(.plain)
+                }
+                if isCurrent || experience.creationDateUnwrapped.distance(to: .now) < threeHours {
+                    AddFabButton(addIngestion: addIngestion) {
+                        sheetToShow = .addTimedNote
+                    }
                 }
             }
         } screen: {
             List {
-                if !myIngestions.isEmpty {
+                if !myIngestions.isEmpty || !timedNotesSorted.isEmpty {
                     let timelineModel = experience.getMyTimeLineModel(
                         hiddenIngestions: hiddenIngestions,
                         hiddenRatings: hiddenRatings,
@@ -91,7 +104,10 @@ struct ExperienceScreen: View {
                             isEyeOpen: isEyeOpen,
                             isHidingDosageDots: isHidingDosageDots,
                             hiddenIngestions: hiddenIngestions,
-                            isCurrentExperience: isCurrent
+                            isCurrentExperience: isCurrent,
+                            timedNotes: timedNotesSorted,
+                            firstIngestionTimeForNotes: firstIngestionTime,
+                            editTimedNote: { sheetToShow = .editTimedNote(timedNote: $0) }
                         )
                         if #available(iOS 16.2, *) {
                             // The button itself follows whether the user allows live activities
@@ -103,14 +119,16 @@ struct ExperienceScreen: View {
                         HStack {
                             Text(experience.sortDateUnwrapped, format: Date.FormatStyle().day().month().year().weekday(.abbreviated))
                             Spacer()
-                            NavigationLink(value: GlobalNavigationDestination.timeline(
-                                timelineModel: timelineModel,
-                                timeDisplayStyle: timeDisplayStyle)) {
-                                    Label("Timeline screen", systemImage: "arrow.down.left.and.arrow.up.right.square").labelStyle(.iconOnly)
-                                }
+                            if !myIngestions.isEmpty {
+                                NavigationLink(value: GlobalNavigationDestination.timeline(
+                                    timelineModel: timelineModel,
+                                    timeDisplayStyle: timeDisplayStyle)) {
+                                        Label("Timeline screen", systemImage: "arrow.down.left.and.arrow.up.right.square").labelStyle(.iconOnly)
+                                    }
+                            }
                         }
                     }
-                    if isEyeOpen {
+                    if isEyeOpen && !myIngestions.isEmpty {
                         let cumulativeDoses = ExperienceLogic.myCumulativeDoses(from: myIngestions)
                         if !cumulativeDoses.isEmpty {
                             CumulativeDoseSection(
@@ -130,26 +148,6 @@ struct ExperienceScreen: View {
                             .onTapGesture {
                                 sheetToShow = .editNotes
                             }
-                    }
-                }
-                let timedNotesSorted = experience.timedNotesSorted
-                if !timedNotesSorted.isEmpty {
-                    Section("Timed Notes") {
-                        ForEach(Array(timedNotesSorted.enumerated()), id: \.element) { index, timedNote in
-                            let previousNote = timedNotesSorted[safe: index - 1]
-                            Button(action: {
-                                sheetToShow = .editTimedNote(timedNote: timedNote)
-                            }, label: {
-                                TimedNoteRow(timedNote: timedNote) {
-                                    EventTimeText(
-                                        time: timedNote.timeUnwrapped,
-                                        style: timeDisplayStyle,
-                                        firstIngestionTime: firstIngestionTime,
-                                        previousTime: previousNote?.timeUnwrapped
-                                    )
-                                }.foregroundColor(.primary) // to override the button styles
-                            })
-                        }
                     }
                 }
                 if isEyeOpen && !experience.ratingsUnwrapped.isEmpty {
