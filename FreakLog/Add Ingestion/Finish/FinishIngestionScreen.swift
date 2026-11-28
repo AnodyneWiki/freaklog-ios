@@ -31,6 +31,7 @@ struct FinishIngestionScreen: View {
     @EnvironmentObject private var toastViewModel: ToastViewModel
     @EnvironmentObject private var locationManager: LocationManager
     @Environment(\.addIngestionStartTime) private var startTime
+    @Environment(\.ingestionPrefillNote) private var prefillNote
     @State private var sheetToShow: SheetOption?
     @State private var selectedColors: [String: SubstanceColor] = [:]
     @State private var selectedTime = Date()
@@ -205,6 +206,9 @@ struct FinishIngestionScreen: View {
             }
         })
         .onFirstAppear { // because onAppear is called again when navigating back from color picker screen
+            if let prefillNote, !prefillNote.isEmpty {
+                enteredNote = prefillNote
+            }
             if let startTime {
                 selectedTime = startTime
                 selectedEndTime = startTime.addingTimeInterval(30*60)

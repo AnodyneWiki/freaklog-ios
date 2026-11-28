@@ -33,6 +33,7 @@
 		5065C2F750814EE7A6A0FD9D /* Backup v2.json in Resources */ = {isa = PBXBuildFile; fileRef = B0DFAA759F8B4CF783A9B54A /* Backup v2.json */; };
 		3299B823EBF5402A8783199E /* Backup v3.json in Resources */ = {isa = PBXBuildFile; fileRef = 8074799CAA2845438E26BC7D /* Backup v3.json */; };
 		E213A5DDB00B0DF093406B79 /* JournalBackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05F86F05078132FF5720396E /* JournalBackupTests.swift */; };
+		CABA846C38A5B3242D8D9E4A /* IngestionPrefillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C58F2402BD1327460300904 /* IngestionPrefillTests.swift */; };
 		2AF144D424AB6DCED839087F /* JSONValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B357B963A085C666251860 /* JSONValue.swift */; };
 		2A6E1AA66D35EBBDEA649799 /* JournalBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F8C2EEC9C77A21B21DE150A /* JournalBackup.swift */; };
 		60B8D847A464E6C843FBB524 /* ExportedFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B302BDA5F741381059AE6948 /* ExportedFile.swift */; };
@@ -500,6 +501,7 @@
 		B0DFAA759F8B4CF783A9B54A /* Backup v2.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = "Backup v2.json"; sourceTree = "<group>"; };
 		8074799CAA2845438E26BC7D /* Backup v3.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = "Backup v3.json"; sourceTree = "<group>"; };
 		05F86F05078132FF5720396E /* JournalBackupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalBackupTests.swift; sourceTree = "<group>"; };
+		6C58F2402BD1327460300904 /* IngestionPrefillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IngestionPrefillTests.swift"; sourceTree = "<group>"; };
 		A7B357B963A085C666251860 /* JSONValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONValue.swift; sourceTree = "<group>"; };
 		8F8C2EEC9C77A21B21DE150A /* JournalBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalBackup.swift; sourceTree = "<group>"; };
 		B302BDA5F741381059AE6948 /* ExportedFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportedFile.swift; sourceTree = "<group>"; };
@@ -1705,6 +1707,7 @@
 				B0DFAA759F8B4CF783A9B54A /* Backup v2.json */,
 				8074799CAA2845438E26BC7D /* Backup v3.json */,
 				05F86F05078132FF5720396E /* JournalBackupTests.swift */,
+				6C58F2402BD1327460300904 /* IngestionPrefillTests.swift */,
 				F3CFD468AAAF1D9995343F20 /* AssistantProviderTests.swift */,
 				57A3CFDD9F8C3C995AB8E4EC /* AssistantMarkdownTests.swift */,
 				082EF4F879CCC5D75E96DAD5 /* AssistantConversationTests.swift */,
@@ -2220,6 +2223,7 @@
 				5305F1441414BECA46C4F2DD /* AssistantConversationTests.swift in Sources */,
 				A68600A1BCBE300400173267 /* AssistantToolTests.swift in Sources */,
 				E213A5DDB00B0DF093406B79 /* JournalBackupTests.swift in Sources */,
+				CABA846C38A5B3242D8D9E4A /* IngestionPrefillTests.swift in Sources */,
 				BBA1900C6A266A9D15E36332 /* FormulationTests.swift in Sources */,
 				E665988CD7144101B3FB145E /* LocationPickerTests.swift in Sources */,
 				08AA17335F4E57A79FAAB52D /* WebhookTests.swift in Sources */,
