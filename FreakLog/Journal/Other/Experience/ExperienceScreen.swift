@@ -141,6 +141,16 @@ struct ExperienceScreen: View {
                         }
                     }
                 }
+                if ExperienceHeartRateScreen.isAvailable,
+                   let window = ExperienceHeartRateScreen.window(for: experience, includesRatings: isEyeOpen) {
+                    Section("Measured Data") {
+                        NavigationLink {
+                            ExperienceHeartRateScreen(window: window)
+                        } label: {
+                            Label("Heart Rate", systemImage: "heart")
+                        }
+                    }
+                }
                 let notes = experience.textUnwrapped
                 if !notes.isEmpty {
                     Section("Notes") {
