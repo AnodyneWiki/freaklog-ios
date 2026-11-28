@@ -4,12 +4,19 @@ struct ExperienceToolbarContent: View {
     @ObservedObject var experience: Experience
     @Binding var sheetToShow: ExperienceScreen.SheetOption?
     @Binding var isShowingDeleteConfirmation: Bool
+    let showsAddIngestion: Bool
+    let addIngestion: () -> Void
 
     @AppStorage(PersistenceController.isEyeOpenKey2) private var isEyeOpen: Bool = false
 
     var body: some View {
         Group {
             Menu {
+                if showsAddIngestion {
+                    Button(action: addIngestion) {
+                        Label("Add Ingestion", systemImage: "plus")
+                    }
+                }
                 Button {
                     sheetToShow = .addTimedNote
                 } label: {

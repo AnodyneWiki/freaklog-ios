@@ -62,12 +62,13 @@ struct ExperienceScreen: View {
 
     var body: some View {
         let isCurrent = experience.isCurrent
+        let threeHours: TimeInterval = 3*60*60
+        let showsAddFab = isCurrent || experience.creationDateUnwrapped.distance(to: .now) < threeHours
         let timeDisplayStyle = saveableTimeDisplayStyle.resolved(isCurrent: isCurrent)
         let myIngestions = experience.myIngestionsSorted
         let timedNotesSorted = experience.timedNotesSorted
         let firstIngestionTime = experience.ingestionsSorted.first?.time
         FabPosition(alignment: fabButtonPosition.alignment) {
-            let threeHours: TimeInterval = 3*60*60
             VStack(spacing: 12) {
                 if isAssistantEnabled {
                     Button {
@@ -78,7 +79,7 @@ struct ExperienceScreen: View {
                     }
                     .buttonStyle(.plain)
                 }
-                if isCurrent || experience.creationDateUnwrapped.distance(to: .now) < threeHours {
+                if showsAddFab {
                     AddFabButton(addIngestion: addIngestion) {
                         sheetToShow = .addTimedNote
                     }
@@ -266,7 +267,9 @@ struct ExperienceScreen: View {
                 ExperienceToolbarContent(
                     experience: experience,
                     sheetToShow: $sheetToShow,
-                    isShowingDeleteConfirmation: $isShowingDeleteConfirmation
+                    isShowingDeleteConfirmation: $isShowingDeleteConfirmation,
+                    showsAddIngestion: !showsAddFab,
+                    addIngestion: addIngestion
                 )
             }
         }
