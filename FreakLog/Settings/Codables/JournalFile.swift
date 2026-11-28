@@ -3,6 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum JournalFileError: LocalizedError, Equatable {
+    case noJournalData
     case duplicateCustomUnit(Int32)
     case duplicateFormulation(String)
     case missingCustomUnit(String)
@@ -11,6 +12,8 @@ enum JournalFileError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
+        case .noJournalData:
+            "This file doesn’t contain a recognized journal."
         case .duplicateCustomUnit(let id):
             "The journal contains duplicate custom-unit ID \(id)."
         case .duplicateFormulation(let id):
@@ -225,6 +228,9 @@ struct JournalFile: FileDocument, Codable {
     init(from decoder: Decoder) throws {
         guard try Header(from: decoder).exportSource == nil else { throw JournalBackupError.unrecognizedFormat }
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        guard values.contains(.experiences) else {
+            throw JournalFileError.noJournalData
+        }
         experiences = try values.decode([ExperienceCodable].self, forKey: .experiences)
         substanceCompanions = try values.decodeIfPresent([CompanionCodable].self, forKey: .substanceCompanions) ?? []
         customSubstances = try values.decodeIfPresent([CustomSubstanceCodable].self, forKey: .customSubstances) ?? []

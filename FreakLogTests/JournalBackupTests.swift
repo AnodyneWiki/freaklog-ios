@@ -127,6 +127,22 @@ final class JournalBackupTests: XCTestCase {
       "https://example.com/hook")
   }
 
+  func testValidationUsesTheRestoreAndLeavesTheJournalUntouched() throws {
+    let context = PersistenceController(inMemory: true).viewContext
+    let original = Experience(context: context)
+    original.title = "Existing entry"
+    try context.save()
+    let model = try XCTUnwrap(context.persistentStoreCoordinator?.managedObjectModel)
+    var backup = try version3Fixture()
+
+    try backup.validateContents(in: model)
+    backup.entities["ExperienceLocation"]?[0].relationships["legacyExperience"] = .string("missing-experience")
+    XCTAssertThrowsError(try backup.validateContents(in: model)) { error in
+      XCTAssertEqual(error as? JournalBackupError, .unknownObject("missing-experience"))
+    }
+    XCTAssertEqual(try context.fetch(Experience.fetchRequest()), [original])
+  }
+
   func testPlainAndWrappedVersion2BackupsUpgradeBeforeCompletenessValidation() throws {
     var backup = try version3Fixture()
     backup.formatVersion = 2
