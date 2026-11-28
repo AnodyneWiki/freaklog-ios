@@ -59,6 +59,7 @@ struct PersistenceController {
     private static let didRepairMissingSortDatesKey = "didRepairMissingSortDates"
     static let openUntilRatedCountKey = "openUntilRatedCount"
     static let didInitializeCloudKitSchemaKey = "didInitializeCloudKitSchema"
+    static let lastJournalBackupDateKey = "lastJournalBackupDate"
 
     #if DEBUG
     static let cloudKitContainerIdentifier = "iCloud.woof.freaklog-debug"

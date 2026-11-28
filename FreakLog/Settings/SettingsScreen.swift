@@ -166,16 +166,17 @@ private struct JournalDataSettings: View {
     @ObservedObject var viewModel: SettingsScreen.ViewModel
     @State private var isChoosingFile = false
     @State private var isConfirmingDeletion = false
+    @State private var filePurpose: SettingsScreen.ImportPurpose = .restore
+    @AppStorage(PersistenceController.lastJournalBackupDateKey) private var lastBackupTime = 0.0
 
     var body: some View {
         List {
             Section("Restore") {
-                if let error = viewModel.importError, viewModel.importReview == nil {
+                if let error = viewModel.importError, !viewModel.isShowingImportDetails {
                     Label(error, systemImage: "exclamationmark.circle")
                 }
                 Button {
-                    viewModel.importError = nil
-                    isChoosingFile = true
+                    chooseFile(for: .restore)
                 } label: {
                     if viewModel.isPreparingImport {
                         ProgressView("Reading File…")
@@ -183,7 +184,19 @@ private struct JournalDataSettings: View {
                         Label("Import Data", systemImage: "arrow.down.doc")
                     }
                 }
-                .disabled(viewModel.isPreparingImport)
+                .disabled(viewModel.isPreparingImport || viewModel.isApplyingImport)
+                if !viewModel.recoveryCopies.isEmpty {
+                    Menu {
+                        ForEach(viewModel.recoveryCopies) { entry in
+                            Button(entry.created.formatted(date: .abbreviated, time: .shortened)) {
+                                viewModel.prepareRecoveryBackup(entry)
+                            }
+                        }
+                    } label: {
+                        Label("Recovery Copies", systemImage: "clock.arrow.circlepath")
+                    }
+                    .disabled(viewModel.isPreparingImport || viewModel.isApplyingImport)
+                }
             }
             Section("Export") {
                 NavigationLink {
@@ -211,29 +224,132 @@ private struct JournalDataSettings: View {
                     }
                 }
             }
+            Section("Backup Status") {
+                Button {
+                    chooseFile(for: .verify)
+                } label: {
+                    Label("Verify Backup", systemImage: "checkmark.shield")
+                }
+                .disabled(viewModel.isPreparingImport || viewModel.isApplyingImport)
+                if lastBackupTime > 0 {
+                    LabeledContent(
+                        "Last Saved Backup",
+                        value: Date(timeIntervalSince1970: lastBackupTime).formatted(date: .abbreviated, time: .shortened))
+                }
+            }
             Section {
                 Button(role: .destructive) {
                     isConfirmingDeletion = true
                 } label: {
                     Label("Delete Everything", systemImage: "trash")
                 }
+                .disabled(viewModel.isPreparingImport || viewModel.isApplyingImport)
             }
         }
         .navigationTitle("Journal Data")
         .fileImporter(isPresented: $isChoosingFile, allowedContentTypes: ExportedFile.readableContentTypes) { result in
             switch result {
-            case .success(let url): viewModel.prepareImport(url)
-            case .failure: viewModel.importError = "The file couldn’t be opened. Choose it again to retry."
+            case .success(let url):
+                viewModel.prepareImport(url, purpose: filePurpose)
+            case .failure(let error):
+                if (error as NSError).code != NSUserCancelledError {
+                    viewModel.importError = "The file couldn’t be opened. Choose it again to retry."
+                }
             }
         }
-        .sheet(item: $viewModel.importReview, onDismiss: { viewModel.importError = nil }) { review in
-            JournalImportReview(review: review, viewModel: viewModel)
+        .sheet(isPresented: $viewModel.isShowingImportDetails, onDismiss: {
+            viewModel.clearImportDetails()
+            viewModel.refreshRecoveryCopies()
+        }) {
+            JournalImportDetails(viewModel: viewModel)
         }
+        .onAppear(perform: viewModel.refreshRecoveryCopies)
         .confirmationDialog("Delete Everything?", isPresented: $isConfirmingDeletion, titleVisibility: .visible) {
             Button("Delete", role: .destructive, action: viewModel.deleteEverything)
         } message: {
-            Text("This will delete all your experiences, ingestions, custom substances and sprays.")
+            Text("This will delete your journal and its on-device recovery copies.")
         }
+    }
+
+    private func chooseFile(for purpose: SettingsScreen.ImportPurpose) {
+        filePurpose = purpose
+        viewModel.importError = nil
+        isChoosingFile = true
+    }
+}
+
+private struct JournalImportDetails: View {
+    @ObservedObject var viewModel: SettingsScreen.ViewModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var passphrase = ""
+
+    var body: some View {
+        Group {
+            if let review = viewModel.importReview {
+                JournalImportReview(review: review, viewModel: viewModel)
+            } else if let backup = viewModel.verifiedBackup {
+                NavigationStack {
+                    Form {
+                        Section {
+                            Label("This backup can be restored.", systemImage: "checkmark.shield")
+                            LabeledContent("Name", value: backup.filename)
+                            if backup.isProtected {
+                                Label("Encrypted", systemImage: "lock")
+                            }
+                            JournalCountsRows(counts: backup.counts)
+                        }
+                    }
+                    .navigationTitle("Backup Verified")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { dismiss() }
+                        }
+                    }
+                }
+            } else if let lockedImport = viewModel.lockedImport {
+                NavigationStack {
+                    Form {
+                        Section {
+                            LabeledContent("Name", value: lockedImport.filename)
+                            SecureField("Passphrase", text: $passphrase)
+                                .textContentType(.password)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .disabled(viewModel.isPreparingImport)
+                                .onSubmit(unlock)
+                        }
+                        if viewModel.isPreparingImport {
+                            ProgressView("Opening Backup…")
+                        } else if let error = viewModel.importError {
+                            Label(error, systemImage: "exclamationmark.circle")
+                        }
+                    }
+                    .navigationTitle("Protected Backup")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { dismiss() }.disabled(viewModel.isPreparingImport)
+                        }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Open", action: unlock)
+                                .disabled(!canUnlock)
+                        }
+                    }
+                }
+            }
+        }
+        .interactiveDismissDisabled(viewModel.isPreparingImport || viewModel.isApplyingImport)
+    }
+
+    private var canUnlock: Bool {
+        !passphrase.isEmpty && !viewModel.isPreparingImport
+    }
+
+    private func unlock() {
+        guard canUnlock else { return }
+        viewModel.unlockImport(passphrase: passphrase)
+        passphrase = ""
     }
 }
 
@@ -242,6 +358,7 @@ private struct JournalImportReview: View {
     @ObservedObject var viewModel: SettingsScreen.ViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var removeWebhookMessages = false
+    @State private var saveRecoveryCopy = true
     @State private var isConfirmingReplacement = false
 
     private var replacementImpact: LocalizedStringKey {
@@ -261,6 +378,9 @@ private struct JournalImportReview: View {
                 Section("File") {
                     LabeledContent("Format", value: review.isBackup ? "FreakLog Backup" : "Journal JSON")
                     LabeledContent("Name", value: review.filename)
+                    if review.isProtected {
+                        Label("Encrypted", systemImage: "lock")
+                    }
                 }
                 Section("Incoming Journal") {
                     JournalCountsRows(counts: review.counts)
@@ -281,6 +401,11 @@ private struct JournalImportReview: View {
                     Text("Webhooks")
                 } footer: {
                     Text("Removes sent webhook messages for discarded entries.")
+                }
+                Section {
+                    Toggle("Save a Recovery Copy", isOn: $saveRecoveryCopy)
+                } footer: {
+                    Text("Keep an encrypted copy of your current journal on this device before replacing it.")
                 }
                 Section {
                     if let error = viewModel.importError {
@@ -307,7 +432,8 @@ private struct JournalImportReview: View {
             }
             .confirmationDialog("Replace Journal?", isPresented: $isConfirmingReplacement, titleVisibility: .visible) {
                 Button("Replace Journal", role: .destructive) {
-                    viewModel.importFile(review, removeWebhookMessages: removeWebhookMessages)
+                    viewModel.importFile(
+                        review, removeWebhookMessages: removeWebhookMessages, saveRecoveryCopy: saveRecoveryCopy)
                 }
             } message: {
                 Text(replacementImpact)
@@ -335,8 +461,19 @@ private struct JournalExportReview: View {
     @State private var prepared: SettingsScreen.PreparedExport?
     @State private var exportError: String?
     @State private var isExporting = false
+    @State private var exportDocument: ExportedFile?
+    @State private var protectsBackup = true
+    @State private var passphrase = ""
+    @State private var confirmedPassphrase = ""
+    @State private var isProtecting = false
+    @AppStorage(PersistenceController.lastJournalBackupDateKey) private var lastBackupTime = 0.0
 
     private var formatName: String { isBackup ? "FreakLog Backup" : "Journal JSON" }
+    private var requiresPassphrase: Bool { isBackup && protectsBackup }
+    private var passphraseIsValid: Bool {
+        !passphrase.isEmpty && passphrase == confirmedPassphrase
+            && passphrase.precomposedStringWithCanonicalMapping.utf8.count <= JournalBackupProtection.maximumPassphraseBytes
+    }
 
     var body: some View {
         List {
@@ -355,6 +492,40 @@ private struct JournalExportReview: View {
                     }
                 } else {
                     ProgressView("Preparing Export…")
+                }
+            }
+            if isBackup {
+                Section {
+                    Toggle("Protect with Passphrase", isOn: $protectsBackup)
+                    if protectsBackup {
+                        SecureField("Passphrase", text: $passphrase)
+                            .textContentType(.newPassword)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        SecureField("Confirm Passphrase", text: $confirmedPassphrase)
+                            .textContentType(.newPassword)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        if !confirmedPassphrase.isEmpty && passphrase != confirmedPassphrase {
+                            Text("The passphrases don’t match.").foregroundStyle(.secondary)
+                        } else if passphrase.precomposedStringWithCanonicalMapping.utf8.count > JournalBackupProtection.maximumPassphraseBytes {
+                            Text("Choose a shorter passphrase.").foregroundStyle(.secondary)
+                        }
+                    }
+                } header: {
+                    Text("Protection")
+                } footer: {
+                    if protectsBackup {
+                        Text("Keep your passphrase somewhere safe. You’ll need it to open this backup.")
+                    } else {
+                        Text("Anyone with the exported file can read its contents.")
+                    }
+                }
+                .disabled(isProtecting)
+                .onChange(of: protectsBackup) { enabled in
+                    guard !enabled else { return }
+                    passphrase = ""
+                    confirmedPassphrase = ""
                 }
             }
             Section {
@@ -386,11 +557,12 @@ private struct JournalExportReview: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") {
-                    exportError = nil
-                    isExporting = true
+                if isProtecting {
+                    ProgressView().accessibilityLabel("Protecting Backup")
+                } else {
+                    Button("Save", action: save)
+                        .disabled(prepared == nil || (requiresPassphrase && !passphraseIsValid))
                 }
-                .disabled(prepared == nil)
             }
         }
         .task(id: preparation) {
@@ -406,18 +578,44 @@ private struct JournalExportReview: View {
         }
         .fileExporter(
             isPresented: $isExporting,
-            document: prepared?.file,
-            contentType: prepared?.file.contentType ?? (isBackup ? .freakLogBackup : .json),
-            defaultFilename: prepared?.file.filename
+            document: exportDocument,
+            contentType: exportDocument?.contentType ?? (isBackup ? .freakLogBackup : .json),
+            defaultFilename: exportDocument?.filename
         ) { result in
+            exportDocument = nil
             switch result {
             case .success:
+                if isBackup { lastBackupTime = Date.now.timeIntervalSince1970 }
                 toastViewModel.showSuccessToast(message: "Export Successful")
             case .failure(let error):
                 if (error as NSError).code != NSUserCancelledError {
                     exportError = "The export couldn’t be saved."
                 }
             }
+        }
+    }
+
+    private func save() {
+        guard let prepared, !isProtecting else { return }
+        exportError = nil
+        if requiresPassphrase {
+            guard passphraseIsValid else { return }
+            isProtecting = true
+            let secret = passphrase
+            passphrase = ""
+            confirmedPassphrase = ""
+            Task {
+                defer { isProtecting = false }
+                do {
+                    exportDocument = try await viewModel.protectBackup(prepared.file, passphrase: secret)
+                    isExporting = true
+                } catch {
+                    exportError = (error as? LocalizedError)?.errorDescription ?? "The backup couldn’t be protected."
+                }
+            }
+        } else {
+            exportDocument = prepared.file
+            isExporting = true
         }
     }
 

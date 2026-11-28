@@ -1,4 +1,5 @@
 import CoreData
+import Security
 import XCTest
 @testable import FreakLog
 
@@ -141,6 +142,66 @@ final class JournalBackupTests: XCTestCase {
     XCTAssertEqual(ingestion.stomachFullness, "halfFull")
     XCTAssertEqual(try context.fetch(ShulginRating.fetchRequest()).first?.isHiddenInTimeline, true)
     XCTAssertEqual(try context.fetch(FormulationComponent.fetchRequest()).first?.isHiddenInTimeline, true)
+  }
+
+  func testProtectedBackupsUseTheSameValidationAsPlainBackups() throws {
+    let url = try XCTUnwrap(Bundle(for: type(of: self)).url(forResource: "Backup v4", withExtension: "json"))
+    let original = try Data(contentsOf: url)
+    let passphrase = "réveil-journal-backup"
+    let protected = try JournalBackupProtection.protect(original, passphrase: passphrase)
+    XCTAssertTrue(JournalBackupProtection.isProtected(protected))
+    XCTAssertFalse(JournalBackupProtection.isProtected(original))
+    let decrypted = try JournalBackupProtection.open(protected, passphrase: "re\u{301}veil-journal-backup")
+    XCTAssertEqual(decrypted, original)
+
+    let backup = try XCTUnwrap(JournalBackup.read(decrypted))
+    let context = PersistenceController(inMemory: true).viewContext
+    let model = try XCTUnwrap(context.persistentStoreCoordinator?.managedObjectModel)
+    try backup.validateContents(in: model)
+    XCTAssertThrowsError(try JournalBackupProtection.open(protected, passphrase: "wrong-passphrase")) { error in
+      XCTAssertEqual(error as? JournalBackupProtection.Failure, .authentication)
+    }
+    var tampered = protected
+    tampered[tampered.index(before: tampered.endIndex)] ^= 1
+    XCTAssertThrowsError(try JournalBackupProtection.open(tampered, passphrase: passphrase)) { error in
+      XCTAssertEqual(error as? JournalBackupProtection.Failure, .authentication)
+    }
+    XCTAssertThrowsError(try JournalBackupProtection.validateEnvelope(Data(protected.prefix(19)))) { error in
+      XCTAssertEqual(error as? JournalBackupProtection.Failure, .damaged)
+    }
+  }
+
+  func testRecoveryBackupsEncryptVerifyRetainThreeAndDelete() throws {
+    let directory = FileManager.default.temporaryDirectory
+      .appendingPathComponent("JournalRecoveryTests-\(UUID().uuidString)", isDirectory: true)
+    let keyAccount = "backup-key-test-\(UUID().uuidString)"
+    defer {
+      try? FileManager.default.removeItem(at: directory)
+      let query: [String: Any] = [
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: "FreakLog Journal Recovery",
+        kSecAttrAccount as String: keyAccount,
+      ]
+      SecItemDelete(query as CFDictionary)
+    }
+
+    for index in 1...4 {
+      try JournalRecoveryBackups.saveVerified(Data("snapshot-\(index)".utf8), in: directory, keyAccount: keyAccount)
+      Thread.sleep(forTimeInterval: 0.02)
+    }
+    let saved = try JournalRecoveryBackups.entries(in: directory)
+    XCTAssertEqual(saved.count, 3)
+    XCTAssertEqual(try JournalRecoveryBackups.open(saved[0].url, keyAccount: keyAccount), Data("snapshot-4".utf8))
+    XCTAssertEqual(try JournalRecoveryBackups.open(saved[2].url, keyAccount: keyAccount), Data("snapshot-2".utf8))
+
+    // Tampering with a recovery copy fails authenticated decryption
+    var tampered = try Data(contentsOf: saved[0].url)
+    tampered[tampered.index(before: tampered.endIndex)] ^= 1
+    try tampered.write(to: saved[0].url)
+    XCTAssertThrowsError(try JournalRecoveryBackups.open(saved[0].url, keyAccount: keyAccount))
+
+    try JournalRecoveryBackups.removeAll(in: directory)
+    XCTAssertEqual(try JournalRecoveryBackups.entries(in: directory).count, 0)
   }
 
   func testValidationUsesTheRestoreAndLeavesTheJournalUntouched() throws {
