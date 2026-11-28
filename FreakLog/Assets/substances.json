@@ -123,6 +123,11 @@
       "description": "Hypnotics, or soporifics, are a class of drugs which promote and induce sleep. They are the opposite of eugeroics which promote wakefulness. They are commonly distributed in the form of pharmaceutical drugs prescribed to treat insomnia.",
       "url": "https://psychonautwiki.org/wiki/Hypnotic",
       "color": 4293455940
+    },
+    {
+      "name": "hormones",
+      "description": "Hormones and related forms that can be recorded in the journal.",
+      "color": 4287921624
     }
   ],
   "substances": [
