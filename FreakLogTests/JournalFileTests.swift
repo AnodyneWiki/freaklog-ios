@@ -397,10 +397,17 @@ final class JournalFileTests: XCTestCase {
         ingestion.consumerName = "Someone"
         ingestion.customUnit = unit
         ingestion.experience = experience
+        ingestion.isHiddenInTimeline = true
+        ingestion.stomachFullness = "halfFull"
+        let companion = SubstanceCompanion(context: source)
+        companion.substanceName = "Ketamine"
+        companion.isHiddenInTimeline = true
+        ingestion.substanceCompanion = companion
         let rating = ShulginRating(context: source)
         rating.creationDate = Date(timeIntervalSince1970: 6_000)
         rating.option = ShulginRatingOption.twoPlus.rawValue
         rating.experience = experience
+        rating.isHiddenInTimeline = true
         let customSubstance = CustomSubstance(context: source)
         customSubstance.name = "Coffee"
         customSubstance.units = "cups"
@@ -430,6 +437,7 @@ final class JournalFileTests: XCTestCase {
         XCTAssertTrue(importedExperience.isFavorite)
         XCTAssertEqual(importedExperience.ratingsUnwrapped.first?.optionUnwrapped, .twoPlus)
         XCTAssertNil(importedExperience.ratingsUnwrapped.first?.time)
+        XCTAssertEqual(importedExperience.ratingsUnwrapped.first?.isHiddenInTimeline, true)
         XCTAssertEqual(importedExperience.sortDate, experience.sortDate)
         let importedIngestion = try XCTUnwrap(importedExperience.ingestionsSorted.first)
         XCTAssertEqual(importedIngestion.time, ingestion.time)
@@ -440,6 +448,9 @@ final class JournalFileTests: XCTestCase {
         XCTAssertEqual(importedIngestion.customUnit?.dose, 20)
         XCTAssertNotNil(importedIngestion.identifier)
         XCTAssertEqual(importedIngestion.substanceCompanion?.substanceName, "Ketamine")
+        XCTAssertTrue(importedIngestion.isHiddenInTimeline)
+        XCTAssertEqual(importedIngestion.stomachFullness, "halfFull")
+        XCTAssertEqual(importedIngestion.substanceCompanion?.isHiddenInTimeline, true)
         let importedSubstance = try XCTUnwrap(target.fetch(CustomSubstance.fetchRequest()).first)
         XCTAssertEqual(importedSubstance.units, "cups")
         XCTAssertEqual(importedSubstance.explanation, "Bitter")
@@ -480,6 +491,7 @@ final class JournalFileTests: XCTestCase {
         container.substanceName = duplicate.name
         let companion = SubstanceCompanion(context: context)
         companion.substanceName = duplicate.name
+        companion.isHiddenInTimeline = true
         let ingestion = Ingestion(context: context)
         ingestion.substanceName = duplicate.name
         ingestion.dose = 8
@@ -496,7 +508,7 @@ final class JournalFileTests: XCTestCase {
         let records = try CustomSubstanceMergeRecords.load(pair, in: context)
         XCTAssertEqual(records.preview.ingestionCount, 1)
         XCTAssertEqual(records.preview.unitCount, 1)
-        _ = try records.merge(selection: ["name": 0], in: context)
+        _ = try records.merge(selection: ["name": 0, "visibility": 1], in: context)
 
         XCTAssertEqual(try context.fetch(PersistenceController.customSubstancesRequest()).map(\.nameUnwrapped), ["Example Product"])
         XCTAssertEqual(ingestion.substanceName, target.name)
@@ -504,6 +516,7 @@ final class JournalFileTests: XCTestCase {
         XCTAssertEqual(ingestion.units, "cups")
         XCTAssertEqual(ingestion.customUnit, container)
         XCTAssertEqual(container.substanceName, target.name)
+        XCTAssertTrue(ingestion.substanceCompanion?.isHiddenInTimeline == true)
         let savedRoute = try XCTUnwrap(context.fetch(PersistenceController.customRoasRequest(for: target.nameUnwrapped)).first)
         XCTAssertEqual(savedRoute.customSubstance, target)
         XCTAssertEqual(savedRoute.doseUnits, "cups")

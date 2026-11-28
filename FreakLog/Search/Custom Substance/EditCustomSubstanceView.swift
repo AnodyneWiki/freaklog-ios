@@ -63,6 +63,11 @@ struct EditCustomSubstanceView: View {
         }
       }
       Section {
+        SubstanceTimelineVisibilityToggle(substanceName: customSubstance.nameUnwrapped)
+      } footer: {
+        Text("This substance stays in your journal and statistics.")
+      }
+      Section {
         CustomRoaRouteList(substanceName: customSubstance.nameUnwrapped, customSubstance: customSubstance)
       } header: {
         Text("Routes (Dose & Duration)")
@@ -288,6 +293,7 @@ struct CustomSubstanceMergePreview: Equatable {
     let units: String
     let description: String
     let color: String?
+    let hidesTimeline: Bool
     let overrides: SubstanceOverrideCache.Entry
     let routes: [String: [CustomRoaCodable]]
     let ingestionCount: Int
@@ -315,6 +321,11 @@ struct CustomSubstanceMergePreview: Equatable {
     }
     if first.color != second.color {
       add("color", "Journal Color", first.color.map { "\(first.name) · \($0)" }, second.color.map { "\(second.name) · \($0)" })
+    }
+    if first.hidesTimeline != second.hidesTimeline {
+      add("visibility", "Timeline Visibility",
+          first.hidesTimeline ? String(localized: "Hidden") : String(localized: "Visible"),
+          second.hidesTimeline ? String(localized: "Hidden") : String(localized: "Visible"))
     }
     add("displayName", "Display Name", first.overrides.displayName, second.overrides.displayName)
     add("categories", "Categories",
@@ -357,6 +368,7 @@ struct CustomSubstanceMergeRecords {
         units: custom.unitsUnwrapped,
         description: custom.explanationUnwrapped,
         color: companions.first?.color.rawValue,
+        hidesTimeline: companions.contains(where: \.isHiddenInTimeline),
         overrides: overrides.reduce(.init(displayName: nil, categories: nil)) { $0.merged($1.entry) },
         routes: routeValues,
         ingestionCount: ingestions.count,
@@ -432,6 +444,7 @@ struct CustomSubstanceMergeRecords {
     let colorIndex = selection["color"] ?? chosen
     let companion = substances[colorIndex].companions.first ?? substances[1 - colorIndex].companions.first
     companion?.substanceName = name
+    companion?.isHiddenInTimeline = definitions[selection["visibility"] ?? chosen].hidesTimeline
     for entry in substances.flatMap(\.ingestions) {
       entry.substanceName = name
       if let companion {

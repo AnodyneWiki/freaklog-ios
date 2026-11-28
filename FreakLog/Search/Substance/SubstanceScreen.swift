@@ -186,6 +186,11 @@ struct SubstanceCustomizeSheet: View {
           }
         }
         Section {
+          SubstanceTimelineVisibilityToggle(substanceName: substance.name)
+        } footer: {
+          Text("This substance stays in your journal and statistics.")
+        }
+        Section {
           CustomRoaRouteList(substanceName: substance.name)
         } header: {
           Text("Override Dose & Duration")

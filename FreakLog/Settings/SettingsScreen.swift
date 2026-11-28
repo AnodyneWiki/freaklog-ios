@@ -66,7 +66,7 @@ struct SettingsContent: View {
                             Label("Journal", systemImage: "list.dash.header.rectangle")
                         }
                         NavigationLink(value: GlobalNavigationDestination.editColors) {
-                            Label("Edit Substance Colors", systemImage: "paintpalette")
+                            Label("Substance Colors & Visibility", systemImage: "paintpalette")
                         }
                         NavigationLink(value: GlobalNavigationDestination.tabSettings) {
                             Label("Customize Tabs", systemImage: "rectangle.stack")

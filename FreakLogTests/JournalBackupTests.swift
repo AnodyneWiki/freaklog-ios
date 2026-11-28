@@ -127,6 +127,22 @@ final class JournalBackupTests: XCTestCase {
       "https://example.com/hook")
   }
 
+  func testImportsVersion4Backups() throws {
+    let url = try XCTUnwrap(Bundle(for: type(of: self)).url(forResource: "Backup v4", withExtension: "json"))
+    let backup = try XCTUnwrap(JournalBackup.read(Data(contentsOf: url)))
+    let context = PersistenceController(inMemory: true).viewContext
+    try backup.restore(into: context)
+    try context.save()
+
+    let ingestion = try XCTUnwrap(context.fetch(Ingestion.fetchRequest()).first)
+    XCTAssertEqual(ingestion.substanceName, "Example")
+    XCTAssertFalse(ingestion.isHiddenInTimeline)
+    XCTAssertTrue(ingestion.isHiddenFromTimeline)
+    XCTAssertEqual(ingestion.stomachFullness, "halfFull")
+    XCTAssertEqual(try context.fetch(ShulginRating.fetchRequest()).first?.isHiddenInTimeline, true)
+    XCTAssertEqual(try context.fetch(FormulationComponent.fetchRequest()).first?.isHiddenInTimeline, true)
+  }
+
   func testValidationUsesTheRestoreAndLeavesTheJournalUntouched() throws {
     let context = PersistenceController(inMemory: true).viewContext
     let original = Experience(context: context)
@@ -153,7 +169,7 @@ final class JournalBackupTests: XCTestCase {
 
     for data in try [backup.data(), backup.fileData()] {
       let upgraded = try XCTUnwrap(JournalBackup.read(data))
-      XCTAssertEqual(upgraded.formatVersion, 3)
+      XCTAssertEqual(upgraded.formatVersion, JournalBackup.formatVersion)
       let context = PersistenceController(inMemory: true).viewContext
       try upgraded.restore(into: context)
       try context.save()
@@ -412,6 +428,7 @@ final class JournalBackupTests: XCTestCase {
     let companion = SubstanceCompanion(context: context)
     companion.substanceName = "MDMA"
     companion.colorAsText = SubstanceColor.pink.rawValue
+    companion.isHiddenInTimeline = true
     let unusedCompanion = SubstanceCompanion(context: context)
     unusedCompanion.substanceName = "Caffeine"
     unusedCompanion.colorAsText = "#123456"
@@ -434,7 +451,8 @@ final class JournalBackupTests: XCTestCase {
           dose: 100,
           units: "mg",
           isEstimate: true,
-          estimatedDoseStandardDeviation: 10),
+          estimatedDoseStandardDeviation: 10,
+          isHiddenInTimeline: true),
         .init(
           substanceName: "Caffeine",
           administrationRoute: .oral,
@@ -471,6 +489,7 @@ final class JournalBackupTests: XCTestCase {
     let rating = ShulginRating(context: context)
     rating.option = ShulginRatingOption.threePlus.rawValue
     rating.creationDate = start
+    rating.isHiddenInTimeline = true
     rating.experience = experience
     let note = TimedNote(context: context)
     note.note = "Peaking"

@@ -1,0 +1,120 @@
+{
+  "format": "FreakLog Backup",
+  "formatVersion": 4,
+  "dataModel": "FreakLog Version 14",
+  "appVersion": "1.6.0",
+  "created": "2026-11-28T13:50:00.000000Z",
+  "settings": {},
+  "entities": {
+    "CustomRoa": [],
+    "CustomSubstance": [],
+    "CustomUnit": [],
+    "Experience": [
+      {
+        "id": "experience-1",
+        "attributes": {
+          "creationDate": "2026-11-28T10:00:00.000000Z",
+          "isFavorite": false,
+          "sortDate": "2026-11-28T10:00:00.000000Z",
+          "text": "",
+          "title": "Hidden Example"
+        },
+        "relationships": {
+          "legacyLocation": null
+        }
+      }
+    ],
+    "ExperienceLocation": [],
+    "Formulation": [
+      {
+        "id": "formulation-1",
+        "attributes": {
+          "creationDate": "2026-11-28T10:00:00.000000Z",
+          "name": "Daily Combo",
+          "note": ""
+        },
+        "relationships": {}
+      }
+    ],
+    "FormulationComponent": [
+      {
+        "id": "component-1",
+        "attributes": {
+          "administrationRoute": "oral",
+          "dose": 100,
+          "estimatedDoseStandardDeviation": 0,
+          "isEstimate": false,
+          "isHiddenInTimeline": true,
+          "position": 0,
+          "substanceName": "Example",
+          "units": "mg"
+        },
+        "relationships": {
+          "formulation": "formulation-1"
+        }
+      }
+    ],
+    "Ingestion": [
+      {
+        "id": "ingestion-1",
+        "attributes": {
+          "administrationRoute": "oral",
+          "administrationSite": null,
+          "color": "#0A84FF",
+          "consumerName": null,
+          "creationDate": "2026-11-28T10:00:00.000000Z",
+          "dose": 100,
+          "endTime": null,
+          "estimatedDoseStandardDeviation": 0,
+          "formulationAmount": 0,
+          "identifier": "6F1F0F3E-2C4B-4E36-9F1D-3A1B2C3D4E5F",
+          "isEstimate": false,
+          "isHiddenInTimeline": false,
+          "note": "",
+          "stomachFullness": "halfFull",
+          "substanceName": "Example",
+          "time": "2026-11-28T10:00:00.000000Z",
+          "units": "mg",
+          "webhookMessageId": null
+        },
+        "relationships": {
+          "customUnit": null,
+          "experience": "experience-1",
+          "formulation": null,
+          "location": null,
+          "substanceCompanion": "companion-1"
+        }
+      }
+    ],
+    "ShulginRating": [
+      {
+        "id": "rating-1",
+        "attributes": {
+          "creationDate": "2026-11-28T11:00:00.000000Z",
+          "isHiddenInTimeline": true,
+          "option": "++",
+          "time": "2026-11-28T11:00:00.000000Z"
+        },
+        "relationships": {
+          "experience": "experience-1"
+        }
+      }
+    ],
+    "Spray": [],
+    "SubstanceCompanion": [
+      {
+        "id": "companion-1",
+        "attributes": {
+          "colorAsText": "#0A84FF",
+          "isHiddenInTimeline": true,
+          "substanceName": "Example"
+        },
+        "relationships": {}
+      }
+    ],
+    "SubstanceOverride": [],
+    "TimedNote": [],
+    "WebhookMessage": [],
+    "WebhookPreset": []
+  }
+}

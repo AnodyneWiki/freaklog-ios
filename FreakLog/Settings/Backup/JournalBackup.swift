@@ -27,8 +27,8 @@ struct JournalBackup: Codable {
   static let format = "FreakLog Backup"
   private static let containerPrefix = Data("FREAKLOG-BACKUP/".utf8)
   private static let containerHeader = Data("FREAKLOG-BACKUP/1\n".utf8)
-  static let formatVersion = 3
-  static let dataModelVersion = "PW Version 13"
+  static let formatVersion = 4
+  static let dataModelVersion = "FreakLog Version 14"
   static let localOperationEntities: Set<String> = ["WatchLogReceipt", "WebhookDeletion"]
 
   // Settings that belong to the journal. Ones about this device (iCloud sync, the last unlock, the welcome screen,
@@ -78,6 +78,16 @@ struct JournalBackup: Codable {
         attributes["destinationURL"] = .null
       }
       backup = try replacing("dataModel", with: .string("PW Version 13"), in: backup)
+    },
+    3: { backup in
+      for entity in ["FormulationComponent", "Ingestion", "ShulginRating", "SubstanceCompanion"] {
+        updateAttributes(of: entity, in: &backup) { attributes in
+          if attributes["isHiddenInTimeline"] == nil {
+            attributes["isHiddenInTimeline"] = .bool(false)
+          }
+        }
+      }
+      backup = try replacing("dataModel", with: .string("FreakLog Version 14"), in: backup)
     },
   ]
 
