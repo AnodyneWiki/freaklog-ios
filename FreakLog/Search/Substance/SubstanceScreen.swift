@@ -136,13 +136,23 @@ struct SubstanceScreen: View {
 
 struct SubstanceJournalLinks: View {
   let substanceName: String
+  @FetchRequest private var ingestions: FetchedResults<Ingestion>
+
+  init(substanceName: String) {
+    self.substanceName = substanceName
+    let request = PersistenceController.historyIngestionsRequest(for: substanceName)
+    request.fetchLimit = 1
+    _ingestions = FetchRequest(fetchRequest: request)
+  }
 
   var body: some View {
-    Section("Journal") {
-      NavigationLink {
-        SubstanceHistoryScreen(substanceName: substanceName)
-      } label: {
-        Label("History", systemImage: "clock.arrow.circlepath")
+    if !ingestions.isEmpty {
+      Section("Journal") {
+        NavigationLink {
+          SubstanceHistoryScreen(substanceName: substanceName)
+        } label: {
+          Label("History", systemImage: "clock.arrow.circlepath")
+        }
       }
     }
   }
