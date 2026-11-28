@@ -79,17 +79,31 @@ extension PersistenceController {
     let trimmedName = displayName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     let name = trimmedName.isEmpty || trimmedName == substanceName ? nil : trimmedName
     let existing = (try? viewContext.fetch(Self.substanceOverridesRequest(for: substanceName))) ?? []
-    let isEmpty = name == nil && categories == nil
+    Self.applySubstanceOverride(
+      .init(displayName: name, categories: categories),
+      for: substanceName,
+      existing: existing,
+      in: viewContext
+    )
+    saveViewContext()
+  }
+
+  static func applySubstanceOverride(
+    _ entry: SubstanceOverrideCache.Entry,
+    for substanceName: String,
+    existing: [SubstanceOverride],
+    in context: NSManagedObjectContext
+  ) {
+    let isEmpty = entry.displayName == nil && entry.categories == nil
     for row in existing.dropFirst(isEmpty ? 0 : 1) {
-      viewContext.delete(row)
+      context.delete(row)
     }
     if !isEmpty {
-      let override = existing.first ?? SubstanceOverride(context: viewContext)
+      let override = existing.first ?? SubstanceOverride(context: context)
       override.substanceName = substanceName
-      override.displayName = name
-      override.categoryList = categories
+      override.displayName = entry.displayName
+      override.categoryList = entry.categories
     }
-    saveViewContext()
   }
 }
 
