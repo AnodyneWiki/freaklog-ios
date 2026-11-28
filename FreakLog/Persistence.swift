@@ -44,6 +44,7 @@ struct PersistenceController {
     static let isAssistantWebAccessEnabledKey = "isAssistantWebAccessEnabled"
     static let defaultJournalViewKey = "defaultJournalView"
     static let isHidingJournalTabSwitcherKey = "isHidingJournalTabSwitcher"
+    static let administrationSiteNameStyleKey = "administrationSiteNameStyle"
     static let isOpenLastExperienceSiriTipVisibleKey = "isOpenLastExperienceSiriTipVisible"
     static let isSearchSubstanceSiriTipVisibleKey = "isSearchSubstanceSiriTipVisible"
     static let isAddIngestionSiriTipVisibleKey = "isAddIngestionSiriTipVisible"
