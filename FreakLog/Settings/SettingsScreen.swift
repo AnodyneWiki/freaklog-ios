@@ -224,6 +224,13 @@ private struct JournalDataSettings: View {
                     }
                 }
             }
+            Section("Presets") {
+                NavigationLink {
+                    JournalPresetTransferScreen()
+                } label: {
+                    Label("Share Presets", systemImage: "square.and.arrow.up.on.square")
+                }
+            }
             Section("Backup Status") {
                 Button {
                     chooseFile(for: .verify)

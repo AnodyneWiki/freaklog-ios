@@ -39,6 +39,7 @@
 		2A6E1AA66D35EBBDEA649799 /* JournalBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F8C2EEC9C77A21B21DE150A /* JournalBackup.swift */; };
 		D6C76B34BB81807680FBD295 /* JournalRecoveryBackups.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80DC28685AABD75D48DB329E /* JournalRecoveryBackups.swift */; };
 		7176E7F3993F405AABAFBDB9 /* JournalBackupProtection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90BFCF8255E0B73E1B2A9797 /* JournalBackupProtection.swift */; };
+		7F13EDF2AB5E89D33E698173 /* JournalPresetTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BB87394F36839960053879E /* JournalPresetTransfer.swift */; };
 		60B8D847A464E6C843FBB524 /* ExportedFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B302BDA5F741381059AE6948 /* ExportedFile.swift */; };
 		BBA1900C6A266A9D15E36332 /* FormulationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04C2A73124B37921B3E4BE39 /* FormulationTests.swift */; };
 		E665988CD7144101B3FB145E /* LocationPickerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34766EF117484EC38443A386 /* LocationPickerTests.swift */; };
@@ -511,6 +512,7 @@
 		8F8C2EEC9C77A21B21DE150A /* JournalBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalBackup.swift; sourceTree = "<group>"; };
 		80DC28685AABD75D48DB329E /* JournalRecoveryBackups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalRecoveryBackups.swift; sourceTree = "<group>"; };
 		90BFCF8255E0B73E1B2A9797 /* JournalBackupProtection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalBackupProtection.swift; sourceTree = "<group>"; };
+		2BB87394F36839960053879E /* JournalPresetTransfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalPresetTransfer.swift; sourceTree = "<group>"; };
 		B302BDA5F741381059AE6948 /* ExportedFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportedFile.swift; sourceTree = "<group>"; };
 		E913DC5E30B8C8B0C0EF1866 /* PW Version 10.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "PW Version 10.xcdatamodel"; sourceTree = "<group>"; };
 		73538AF08CBF40984C833D66 /* PW Version 11.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "PW Version 11.xcdatamodel"; sourceTree = "<group>"; };
@@ -985,6 +987,7 @@
 				8F8C2EEC9C77A21B21DE150A /* JournalBackup.swift */,
 				80DC28685AABD75D48DB329E /* JournalRecoveryBackups.swift */,
 				90BFCF8255E0B73E1B2A9797 /* JournalBackupProtection.swift */,
+				2BB87394F36839960053879E /* JournalPresetTransfer.swift */,
 				B302BDA5F741381059AE6948 /* ExportedFile.swift */,
 			);
 			path = Backup;
@@ -2277,6 +2280,7 @@
 				2A6E1AA66D35EBBDEA649799 /* JournalBackup.swift in Sources */,
 				D6C76B34BB81807680FBD295 /* JournalRecoveryBackups.swift in Sources */,
 				7176E7F3993F405AABAFBDB9 /* JournalBackupProtection.swift in Sources */,
+				7F13EDF2AB5E89D33E698173 /* JournalPresetTransfer.swift in Sources */,
 				60B8D847A464E6C843FBB524 /* ExportedFile.swift in Sources */,
 				54024224DDAF1611C1C8C412 /* FormulationDoseScreen.swift in Sources */,
 				3AB2E7361B91FFC0FF321304 /* FormulationBox.swift in Sources */,
