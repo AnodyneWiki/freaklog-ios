@@ -224,6 +224,49 @@ final class JournalFileTests: XCTestCase {
         XCTAssertEqual(try importContext.count(for: Ingestion.fetchRequest()), 0)
     }
 
+    func testStandaloneSubstancePresetCopiesDefinitionUnderReviewedName() throws {
+        let context = PersistenceController(inMemory: true).viewContext
+        let existing = CustomSubstanceCodable(name: "My custom", units: "g", description: "Local definition")
+            .insert(into: context)
+        var oral = CustomRoaCodable(administrationRoute: .oral, doseUnits: "mg")
+        oral.commonDose = 1
+        let preset = try JournalPreset(customSubstance: .init(name: "MY CUSTOM", units: "mg",
+                                                             description: "Incoming definition", roas: [oral]))
+        let restored = try JSONDecoder().decode(JournalPreset.self, from: preset.exportFile().data)
+        XCTAssertEqual(try restored.availableName(in: context), "MY CUSTOM (Copy)")
+        XCTAssertThrowsError(try restored.importInto(context, as: "My custom", keepLocalDefinitions: false))
+        _ = try restored.importInto(context, as: "Imported custom", keepLocalDefinitions: false)
+
+        let all = try context.fetch(PersistenceController.customSubstancesRequest())
+        let imported = try XCTUnwrap(all.first { $0.nameUnwrapped == "Imported custom" })
+        XCTAssertEqual(CustomSubstanceCodable(imported).roas, [oral])
+        XCTAssertEqual(existing.explanationUnwrapped, "Local definition")
+        XCTAssertEqual(try context.count(for: Experience.fetchRequest()), 0)
+    }
+
+    func testPaletteReviewPreservesConflictingColorsUnlessSelected() throws {
+        let context = PersistenceController(inMemory: true).viewContext
+        let caffeine = CompanionCodable(substanceName: "Caffeine", color: .blue, isHiddenInTimeline: true)
+            .insert(into: context)
+        let preset = try JournalPreset(palette: [
+            .init(substanceName: "Caffeine", color: .orange),
+            .init(substanceName: "Missing custom substance", color: .purple),
+        ])
+        let data = try preset.exportFile().data
+        let restored = try JSONDecoder().decode(JournalPreset.self, from: data)
+        let review = try restored.reviewPalette(in: context)
+        XCTAssertTrue(review[0].hasConflict)
+        XCTAssertFalse(review[1].isKnownSubstance)
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("isHiddenInTimeline"))
+        try restored.importPalette(review, replacing: [], in: context)
+        XCTAssertEqual(caffeine.color, .blue)
+        try restored.importPalette(review, replacing: ["Caffeine"], in: context)
+        XCTAssertEqual(caffeine.color, .orange)
+        XCTAssertTrue(caffeine.isHiddenInTimeline)
+        XCTAssertEqual(try context.count(for: SubstanceCompanion.fetchRequest()), 1)
+        XCTAssertThrowsError(try restored.importPalette(review, replacing: ["Caffeine"], in: context))
+    }
+
     func testV12PreservesSingleUnitsAndAllMixtureComponents() throws {
         let json = #"""
           {"exportSource":"Android Journal",
