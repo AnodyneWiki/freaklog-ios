@@ -1,0 +1,54 @@
+{
+  "format": "FreakLog Backup",
+  "formatVersion": 5,
+  "dataModel": "FreakLog Version 15",
+  "appVersion": "1.6.0",
+  "created": "2026-11-29T15:20:00.000000Z",
+  "settings": {},
+  "entities": {
+    "CustomRoa": [],
+    "CustomSubstance": [],
+    "CustomUnit": [],
+    "Experience": [],
+    "ExperienceLocation": [],
+    "Formulation": [
+      {
+        "id": "formulation-1",
+        "attributes": {
+          "blendIdentifier": "11111111-2222-3333-4444-555555555555",
+          "creationDate": "2026-11-29T10:00:00.000000Z",
+          "name": "Outer Blend",
+          "note": ""
+        },
+        "relationships": {}
+      }
+    ],
+    "FormulationComponent": [
+      {
+        "id": "component-1",
+        "attributes": {
+          "administrationRoute": "oral",
+          "blendPathData": null,
+          "dose": 100,
+          "estimatedDoseStandardDeviation": 0,
+          "isEstimate": false,
+          "isHiddenInTimeline": false,
+          "position": 0,
+          "substanceName": "Caffeine",
+          "units": "mg"
+        },
+        "relationships": {
+          "formulation": "formulation-1"
+        }
+      }
+    ],
+    "Ingestion": [],
+    "ShulginRating": [],
+    "Spray": [],
+    "SubstanceCompanion": [],
+    "SubstanceOverride": [],
+    "TimedNote": [],
+    "WebhookMessage": [],
+    "WebhookPreset": []
+  }
+}

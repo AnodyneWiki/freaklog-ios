@@ -162,6 +162,18 @@ final class JournalBackupTests: XCTestCase {
     XCTAssertEqual(try context.fetch(FormulationComponent.fetchRequest()).first?.isHiddenInTimeline, true)
   }
 
+  func testImportsVersion5Backups() throws {
+    let url = try XCTUnwrap(Bundle(for: type(of: self)).url(forResource: "Backup v5", withExtension: "json"))
+    let backup = try XCTUnwrap(JournalBackup.read(Data(contentsOf: url)))
+    let context = PersistenceController(inMemory: true).viewContext
+    try backup.restore(into: context)
+    try context.save()
+
+    let formulation = try XCTUnwrap(context.fetch(Formulation.fetchRequest()).first)
+    XCTAssertEqual(formulation.name, "Outer Blend")
+    XCTAssertEqual(formulation.blendIdentifier, UUID(uuidString: "11111111-2222-3333-4444-555555555555"))
+  }
+
   func testProtectedBackupsUseTheSameValidationAsPlainBackups() throws {
     let url = try XCTUnwrap(Bundle(for: type(of: self)).url(forResource: "Backup v4", withExtension: "json"))
     let original = try Data(contentsOf: url)
