@@ -25,16 +25,9 @@ class Navigator: ObservableObject {
 
     @Published var isSubstanceSearchFocused = false
     @Published var substanceSearchText = ""
-    @Published var isSearchingAnodyneWiki = false
-    @Published var selectedCategories: [String] = []
+    @Published var substanceSearchScope = UnifiedSearchScope.library
 
-    @Published var isJournalSearchFocused = false
     @Published var isFavoriteFilterEnabled = false
-    @Published var journalSearchText = ""
-
-    func clearCategories() {
-        selectedCategories.removeAll()
-    }
 
     func resetPaths() {
         statsTabPath = NavigationPath()
@@ -54,7 +47,7 @@ class Navigator: ObservableObject {
         }
     }
 
-    // Tapping the selected tab again goes back one screen, or on the tab's root resets and focuses its search
+    // Tapping the selected tab again goes back one screen, or on the tab's root resets filters / focuses search
     @MainActor
     var binding: Binding<Tab> {
         Binding {
@@ -65,12 +58,9 @@ class Navigator: ObservableObject {
                 if !self[keyPath: path].isEmpty {
                     self[keyPath: path].removeLast()
                 } else if newValue == .journal {
-                    self.journalSearchText = ""
                     self.isFavoriteFilterEnabled = false
-                    self.isJournalSearchFocused = true
                 } else if newValue == .substances {
                     self.substanceSearchText = ""
-                    self.clearCategories()
                     self.isSubstanceSearchFocused = true
                 }
             }
@@ -112,9 +102,8 @@ class Navigator: ObservableObject {
         let isEyeOpen = UserDefaults.standard.bool(forKey: PersistenceController.isEyeOpenKey2)
         if isEyeOpen {
             substancesTabPath.removeLast(substancesTabPath.count)
-            clearCategories()
             substanceSearchText = ""
-            isSearchingAnodyneWiki = false
+            substanceSearchScope = .library
             isSubstanceSearchFocused = true
         }
     }

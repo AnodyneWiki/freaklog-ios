@@ -141,6 +141,15 @@ actor AnodyneClient {
     return lookup
   }
 
+  func cachedIndexEntries(using context: RequestContext? = nil) -> [AnodyneIndexEntry] {
+    let context = context ?? requestContext()
+    guard isCurrent(context) else { return [] }
+    let files = AnodyneCacheFiles(root: cacheRoot, instance: context.baseURL)
+    guard let cached = index ?? Self.readFromDisk(CachedIndex.self, file: files.index) else { return [] }
+    index = cached
+    return cached.entries
+  }
+
   func indexEntries(using context: RequestContext? = nil) async throws -> [AnodyneIndexEntry] {
     let context = context ?? requestContext()
     try requireCurrent(context)
