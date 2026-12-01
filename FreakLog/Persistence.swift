@@ -61,6 +61,7 @@ struct PersistenceController {
     static let openUntilRatedCountKey = "openUntilRatedCount"
     static let didInitializeCloudKitSchemaKey = "didInitializeCloudKitSchema"
     static let lastJournalBackupDateKey = "lastJournalBackupDate"
+    static let automaticBackupDestinationKey = "journalAutomaticBackupDestination"
 
     #if DEBUG
     static let cloudKitContainerIdentifier = "iCloud.woof.freaklog-debug"

@@ -30,6 +30,9 @@ struct FreakLog: App {
                         .environmentObject(authenticator)
                         .environmentObject(locationManager)
                         .accentColor(Color.blue)
+                        .task(id: scenePhase) {
+                            if scenePhase == .active { await JournalAutomaticBackups.shared.save() }
+                        }
                         .onReceive(NotificationCenter.default.publisher(for: PersistenceController.storeDidReloadNotification)) { _ in
                             Navigator.shared.resetPaths()
                             storeReloadID = UUID()
