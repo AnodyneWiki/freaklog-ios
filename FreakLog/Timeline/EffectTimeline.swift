@@ -1,5 +1,27 @@
 import SwiftUI
 
+struct HeartRateReading: Identifiable, Hashable {
+    let id: UUID
+    let time: Date
+    let beatsPerMinute: Double
+    let source: String
+}
+
+extension [HeartRateReading] {
+    func nearest(to time: Date, within maxDistance: TimeInterval = 5 * 60) -> HeartRateReading? {
+        var best: HeartRateReading?
+        var bestDistance = maxDistance
+        for reading in self {
+            let distance = abs(reading.time.timeIntervalSince(time))
+            if distance <= bestDistance {
+                best = reading
+                bestDistance = distance
+            }
+        }
+        return best
+    }
+}
+
 struct EffectTimeline: View {
     let timelineModel: TimelineModel
     var height: Double = 200
@@ -7,6 +29,7 @@ struct EffectTimeline: View {
     var isShowingCurrentTime = true
     var isShowingTopLabels = true
     var spaceToLabels = 5.0
+    var heartRateReadings: [HeartRateReading] = []
     private let lineWidth: Double = 5
     private var halfLineWidth: Double {
         lineWidth / 2
@@ -22,7 +45,7 @@ struct EffectTimeline: View {
             TimelineView(.everyMinute) { timeline in
                 let timelineDate = timeline.date
                 Canvas { context, size in
-                    let pixelsPerSec = size.width / timelineModel.totalWidth
+                    let pixelsPerSec = size.width / max(1, timelineModel.totalWidth)
                     timelineModel.groupDrawables.forEach { groupDrawable in
                         groupDrawable.draw(
                             context: context,
@@ -54,6 +77,12 @@ struct EffectTimeline: View {
                             pixelsPerSec: pixelsPerSec
                         )
                     }
+                    let fingerDate: Date? = fingerLocation.map { loc in
+                        let clampedX = min(max(0, loc.x), size.width)
+                        let seconds = (clampedX / max(1, size.width)) * timelineModel.totalWidth
+                        return timelineModel.startTime.addingTimeInterval(seconds)
+                    }
+                    drawHeartRate(in: context, size: size, pixelsPerSec: pixelsPerSec, selectedTime: fingerDate)
                     let shouldDrawCurrentTime = timelineDate > timelineModel.startTime.addingTimeInterval(2 * 60) && timelineDate < timelineModel.startTime.addingTimeInterval(timelineModel.totalWidth) && isShowingCurrentTime
                     if shouldDrawCurrentTime {
                         let currentTimeX = (timelineModel.startTime.distance(to: timelineDate) * pixelsPerSec) + halfLineWidth
@@ -62,7 +91,7 @@ struct EffectTimeline: View {
                         path.addLine(to: CGPoint(x: currentTimeX, y: size.height))
                         context.stroke(path, with: .foreground, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
                     }
-                    if let fingerLocation {
+                    if let fingerLocation, let fingerDate {
                         // draw vertical line
                         var path = Path()
                         path.move(to: CGPoint(x: fingerLocation.x, y: 0))
@@ -70,10 +99,14 @@ struct EffectTimeline: View {
                         let lineWidth: CGFloat = 3
                         context.stroke(path, with: .foreground, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
 
-                        // draw time text
-                        let fingerXInSeconds = fingerLocation.x/size.width * timelineModel.totalWidth
-                        let fingerXAsDate = timelineModel.startTime.addingTimeInterval(fingerXInSeconds)
-                        let text = getTimeText(time: fingerXAsDate).font(.headline)
+                        // draw time (and nearest heart rate, if overlaid)
+                        let timeText = getTimeText(time: fingerDate)
+                        let text: Text
+                        if let nearest = heartRateReadings.nearest(to: fingerDate) {
+                            text = (timeText + Text(" · \(Int(nearest.beatsPerMinute.rounded())) bpm").foregroundColor(.pink)).font(.headline)
+                        } else {
+                            text = timeText.font(.headline)
+                        }
                         let resolvedText = context.resolve(text)
                         let textSize = resolvedText.measure(in: size)
                         let verticalDistanceFromFinger: CGFloat = 60
@@ -117,7 +150,83 @@ struct EffectTimeline: View {
             }
             .padding(.vertical, spaceToLabels)
             timeLabels
-        }.frame(height: height)
+        }
+        .frame(height: height)
+    }
+
+    private func drawHeartRate(in context: GraphicsContext, size: CGSize, pixelsPerSec: Double, selectedTime: Date?) {
+        let range = timelineModel.timeRange
+        let visible = heartRateReadings.filter { range.contains($0.time) }
+        guard !visible.isEmpty, let minBPM = visible.map(\.beatsPerMinute).min(),
+              let maxBPM = visible.map(\.beatsPerMinute).max() else { return }
+
+        let topPadding: CGFloat = 10
+        let bottomPadding: CGFloat = 10
+        let usableHeight = max(1, size.height - topPadding - bottomPadding)
+        let span = max(10, maxBPM - minBPM)
+        let lowerBound = maxBPM == minBPM ? minBPM - 5 : minBPM
+
+        func point(for reading: HeartRateReading) -> CGPoint {
+            let x = reading.time.timeIntervalSince(timelineModel.startTime) * pixelsPerSec
+            let normalized = (reading.beatsPerMinute - lowerBound) / span
+            let y = topPadding + (1 - normalized) * usableHeight
+            return CGPoint(x: x, y: y)
+        }
+
+        // Connect consecutive samples within 15 minutes so watch-off gaps don't draw misleading lines.
+        let maxGap: TimeInterval = 15 * 60
+        var linePath = Path()
+        var previous: HeartRateReading?
+        for reading in visible {
+            let pt = point(for: reading)
+            if let prev = previous, reading.time.timeIntervalSince(prev.time) <= maxGap {
+                linePath.addLine(to: pt)
+            } else {
+                linePath.move(to: pt)
+            }
+            previous = reading
+        }
+        context.stroke(
+            linePath,
+            with: .color(.pink.opacity(0.45)),
+            style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
+        )
+
+        let highlightedID = selectedTime.flatMap { visible.nearest(to: $0)?.id }
+        for reading in visible {
+            let pt = point(for: reading)
+            let isSelected = reading.id == highlightedID
+            let radius: CGFloat = isSelected ? 4.5 : 2.2
+            let dot = Path(ellipseIn: CGRect(x: pt.x - radius, y: pt.y - radius, width: radius * 2, height: radius * 2))
+            context.fill(dot, with: .color(.pink))
+            if isSelected {
+                context.stroke(dot, with: .color(.white), lineWidth: 1.5)
+            }
+        }
+
+        func drawBPMPill(_ bpm: Int, atTop: Bool) {
+            let resolved = context.resolve(Text("\(bpm) bpm").font(.caption2.weight(.semibold)).foregroundColor(.pink))
+            let textSize = resolved.measure(in: size)
+            let padX: CGFloat = 5
+            let padY: CGFloat = 2
+            let width = textSize.width + padX * 2
+            let height = textSize.height + padY * 2
+            let x = max(2, size.width - width - 2)
+            let y = atTop ? 2 : max(2, size.height - height - 2)
+            let rect = CGRect(x: x, y: y, width: width, height: height)
+            context.fill(
+                RoundedRectangle(cornerRadius: 4, style: .continuous).path(in: rect),
+                with: .color(Color(uiColor: .systemBackground).opacity(0.85))
+            )
+            context.draw(resolved, at: CGPoint(x: rect.midX, y: rect.midY), anchor: .center)
+        }
+
+        let maxRounded = Int(maxBPM.rounded())
+        let minRounded = Int(minBPM.rounded())
+        drawBPMPill(maxRounded, atTop: true)
+        if maxRounded != minRounded {
+            drawBPMPill(minRounded, atTop: false)
+        }
     }
 
     func getTimeText(time: Date) -> Text {

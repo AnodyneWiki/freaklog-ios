@@ -11,6 +11,10 @@ struct TimelineSection: View {
     var timedNotes: [TimedNote] = []
     var firstIngestionTimeForNotes: Date?
     var editTimedNote: ((TimedNote) -> Void)?
+    var heartRateReadings: [HeartRateReading] = []
+    var isShowingHeartRate: Binding<Bool>?
+    var heartRatePhase: HeartRatePhase = .idle
+    var onRetryHeartRate: (() -> Void)?
 
     private enum Event: Identifiable {
         case ingestion(Ingestion, previousTime: Date?)
@@ -47,8 +51,18 @@ struct TimelineSection: View {
                 EffectTimeline(
                     timelineModel: timelineModel,
                     height: 200,
-                    timeDisplayStyle: timeDisplayStyle
+                    timeDisplayStyle: timeDisplayStyle,
+                    heartRateReadings: heartRateReadings
                 )
+                if let isShowingHeartRate,
+                   ExperienceHeartRateScreen.isAvailable,
+                   ExperienceHeartRateScreen.window(for: timelineModel) != nil {
+                    HeartRateOverlayRow(
+                        isEnabled: isShowingHeartRate,
+                        phase: heartRatePhase,
+                        onRetry: onRetryHeartRate ?? {}
+                    )
+                }
             }
             ForEach(events) { event in
                 switch event {

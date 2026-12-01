@@ -124,6 +124,9 @@ struct ExperienceScreen: View {
     @State private var isShowingDeleteConfirmation = false
     @State private var sheetToShow: SheetOption?
     @State private var showsHiddenItems = false
+    @AppStorage(PersistenceController.isShowingHeartRateOnTimelineKey) private var isShowingHeartRate = false
+    @State private var heartRatePhase: HeartRatePhase = .idle
+    @State private var heartRateReloadCount = 0
     @AppStorage(PersistenceController.isEyeOpenKey2) var isEyeOpen: Bool = false
     @AppStorage(PersistenceController.isHidingDosageDotsKey) var isHidingDosageDots: Bool = false
     @AppStorage(PersistenceController.isHidingToleranceChartInExperienceKey) var isHidingToleranceChartInExperience: Bool = false
@@ -176,6 +179,12 @@ struct ExperienceScreen: View {
         let myIngestions = experience.myIngestionsSorted
         let timedNotesSorted = experience.timedNotesSorted
         let firstIngestionTime = experience.ingestionsSorted.first?.time
+        let myTimelineModel: TimelineModel? = (!myIngestions.isEmpty || !timedNotesSorted.isEmpty)
+            ? experience.getMyTimeLineModel(
+                areRedosesDrawnIndividually: areRedosesDrawnIndividually,
+                areSubstanceHeightsIndependent: areSubstanceHeightsIndependent
+            )
+            : nil
         FabPosition(alignment: fabButtonPosition.alignment) {
             VStack(spacing: 12) {
                 if isAssistantEnabled {
@@ -195,11 +204,7 @@ struct ExperienceScreen: View {
             }
         } screen: {
             List {
-                if !myIngestions.isEmpty || !timedNotesSorted.isEmpty {
-                    let timelineModel = experience.getMyTimeLineModel(
-                        areRedosesDrawnIndividually: areRedosesDrawnIndividually,
-                        areSubstanceHeightsIndependent: areSubstanceHeightsIndependent
-                    )
+                if let timelineModel = myTimelineModel {
                     Section {
                         if experience.ingestionsSorted.contains(where: \.isHiddenFromTimeline)
                             || (isEyeOpen && experience.ratingsWithTimeSorted.contains(where: \.isHiddenInTimeline)) {
@@ -219,7 +224,11 @@ struct ExperienceScreen: View {
                             isCurrentExperience: isCurrent,
                             timedNotes: timedNotesSorted,
                             firstIngestionTimeForNotes: firstIngestionTime,
-                            editTimedNote: { sheetToShow = .editTimedNote(timedNote: $0) }
+                            editTimedNote: { sheetToShow = .editTimedNote(timedNote: $0) },
+                            heartRateReadings: isShowingHeartRate ? heartRatePhase.readings : [],
+                            isShowingHeartRate: $isShowingHeartRate,
+                            heartRatePhase: heartRatePhase,
+                            onRetryHeartRate: { heartRateReloadCount += 1 }
                         )
                         if #available(iOS 16.2, *) {
                             // The button itself follows whether the user allows live activities
@@ -233,11 +242,15 @@ struct ExperienceScreen: View {
                             Spacer()
                             timeDisplayMenu
                             if !myIngestions.isEmpty {
-                                NavigationLink(value: GlobalNavigationDestination.timeline(
-                                    timelineModel: timelineModel,
-                                    timeDisplayStyle: timeDisplayStyle)) {
-                                        Label("Timeline screen", systemImage: "arrow.down.left.and.arrow.up.right.square").labelStyle(.iconOnly)
-                                    }
+                                NavigationLink {
+                                    TimelineScreen(
+                                        timelineModel: timelineModel,
+                                        timeDisplayStyle: timeDisplayStyle,
+                                        heartRateReadings: isShowingHeartRate ? heartRatePhase.readings : []
+                                    )
+                                } label: {
+                                    Label("Timeline screen", systemImage: "arrow.down.left.and.arrow.up.right.square").labelStyle(.iconOnly)
+                                }
                             }
                         }
                     }
@@ -253,24 +266,17 @@ struct ExperienceScreen: View {
                         }
                     }
                 }
-                if ExperienceHeartRateScreen.isAvailable,
-                   let window = ExperienceHeartRateScreen.window(for: experience, includesRatings: isEyeOpen) {
-                    Section("Measured Data") {
-                        NavigationLink {
-                            ExperienceHeartRateScreen(window: window)
-                        } label: {
-                            Label("Heart Rate", systemImage: "heart")
-                        }
-                    }
-                }
                 let notes = experience.textUnwrapped
                 if !notes.isEmpty {
                     Section("Notes") {
-                        Text(notes)
-                            .padding(.vertical, 5)
-                            .onTapGesture {
-                                sheetToShow = .editNotes
-                            }
+                        Button {
+                            sheetToShow = .editNotes
+                        } label: {
+                            Text(notes)
+                                .foregroundStyle(.primary)
+                                .padding(.vertical, 5)
+                        }
+                        .accessibilityHint("Edit notes")
                     }
                 }
                 if isEyeOpen && !experience.ratingsUnwrapped.isEmpty {
@@ -393,6 +399,12 @@ struct ExperienceScreen: View {
             }
         }
         .observeExperienceTimeline(experience)
+        .loadHeartRateOverlay(
+            for: myTimelineModel,
+            isEnabled: isShowingHeartRate,
+            phase: $heartRatePhase,
+            reloadCount: heartRateReloadCount
+        )
         .confirmationDialog(
             "Delete Experience?",
             isPresented: $isShowingDeleteConfirmation,

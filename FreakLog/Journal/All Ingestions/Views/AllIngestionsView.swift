@@ -13,8 +13,10 @@ struct AllIngestionsView: View {
     @AppStorage(PersistenceController.independentSubstanceHeightKey) private var areSubstanceHeightsIndependent = true
     @AppStorage(PersistenceController.dynamicExperienceRangeHoursKey)
     private var dynamicRange = DynamicRangeOption.twentyFourHours
+    @AppStorage(PersistenceController.isShowingHeartRateOnTimelineKey) private var isShowingHeartRate = false
 
     @State private var sheetToShow: SheetOption?
+    @State private var heartRatePhase: HeartRatePhase = .idle
 
     var body: some View {
         List {
@@ -85,6 +87,11 @@ struct AllIngestionsView: View {
         .onChange(of: dynamicRange) { _ in
             viewModel.updateTimelineIngestions()
         }
+        .loadHeartRateOverlay(
+            for: showsTimeline ? timelineModel : nil,
+            isEnabled: isShowingHeartRate,
+            phase: $heartRatePhase
+        )
     }
 
     // The same messages as the experience list
@@ -145,7 +152,8 @@ private extension AllIngestionsView {
                         timelineModel: timelineModel,
                         height: 200,
                         timeDisplayStyle: viewTimeDisplayStyle,
-                        isShowingTopLabels: false
+                        isShowingTopLabels: false,
+                        heartRateReadings: isShowingHeartRate ? heartRatePhase.readings : []
                     )
                     .padding(.top, 8)
                     

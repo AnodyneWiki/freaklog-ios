@@ -3,6 +3,7 @@ import SwiftUI
 struct TimelineScreen: View {
     let timelineModel: TimelineModel
     let timeDisplayStyle: TimeDisplayStyle
+    var heartRateReadings: [HeartRateReading] = []
     @State private var zoomLevel = 1.0
     @State private var isOrientationLandscape = false
     @AppStorage(PersistenceController.isEyeOpenKey2) var isEyeOpen: Bool = false
@@ -16,7 +17,8 @@ struct TimelineScreen: View {
                         EffectTimeline(
                             timelineModel: timelineModel,
                             height: isOrientationLandscape ? geo.size.height : 300,
-                            timeDisplayStyle: timeDisplayStyle
+                            timeDisplayStyle: timeDisplayStyle,
+                            heartRateReadings: heartRateReadings
                         )
                         .frame(width: geo.size.width * zoomLevel)
                         Spacer()

@@ -23,6 +23,7 @@ struct PersistenceController {
     static let areRedosesDrawnIndividuallyKey = "areRedosesDrawnIndividually"
     static let shouldAutomaticallyStartLiveActivityKey = "shouldAutomaticallyStartLiveActivity"
     static let independentSubstanceHeightKey = "independentSubstanceHeight"
+    static let isShowingHeartRateOnTimelineKey = "isShowingHeartRateOnTimeline"
     static let fabButtonPositionKey = "fabButtonPosition"
     static let isICloudSyncEnabledKey = "isICloudSyncEnabled"
     static let dynamicExperienceRangeHoursKey = "dynamicExperienceRangeHours"

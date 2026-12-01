@@ -11,6 +11,9 @@ struct DynamicExperienceScreen: View {
     @AppStorage(PersistenceController.areRedosesDrawnIndividuallyKey) var areRedosesDrawnIndividually: Bool = true
     @AppStorage(PersistenceController.independentSubstanceHeightKey) var areSubstanceHeightsIndependent: Bool = true
     @AppStorage(PersistenceController.dynamicExperienceRangeHoursKey) var dynamicRange: DynamicRangeOption = .twentyFourHours
+    @AppStorage(PersistenceController.isShowingHeartRateOnTimelineKey) private var isShowingHeartRate = false
+    @State private var heartRatePhase: HeartRatePhase = .idle
+    @State private var heartRateReloadCount = 0
 
     var timeDisplayStyle: TimeDisplayStyle {
         saveableTimeDisplayStyle.resolved(isCurrent: ingestions.contains { dynamicRange.containsRecent($0.timeUnwrapped) })
@@ -27,21 +30,35 @@ struct DynamicExperienceScreen: View {
 
         List {
             if timelineModel.isWorthDrawing {
+                let readings = isShowingHeartRate ? heartRatePhase.readings : []
                 Section {
                     EffectTimeline(
                         timelineModel: timelineModel,
                         height: 200,
-                        timeDisplayStyle: timeDisplayStyle
+                        timeDisplayStyle: timeDisplayStyle,
+                        heartRateReadings: readings
                     )
+                    if ExperienceHeartRateScreen.isAvailable,
+                       ExperienceHeartRateScreen.window(for: timelineModel) != nil {
+                        HeartRateOverlayRow(
+                            isEnabled: $isShowingHeartRate,
+                            phase: heartRatePhase,
+                            onRetry: { heartRateReloadCount += 1 }
+                        )
+                    }
                 } header: {
                     HStack {
                         Text("Timeline")
                         Spacer()
-                        NavigationLink(value: GlobalNavigationDestination.timeline(
-                            timelineModel: timelineModel,
-                            timeDisplayStyle: timeDisplayStyle)) {
-                                Label("Timeline screen", systemImage: "arrow.down.left.and.arrow.up.right.square").labelStyle(.iconOnly)
-                            }
+                        NavigationLink {
+                            TimelineScreen(
+                                timelineModel: timelineModel,
+                                timeDisplayStyle: timeDisplayStyle,
+                                heartRateReadings: readings
+                            )
+                        } label: {
+                            Label("Timeline screen", systemImage: "arrow.down.left.and.arrow.up.right.square").labelStyle(.iconOnly)
+                        }
                     }
                 }
                 
@@ -83,5 +100,11 @@ struct DynamicExperienceScreen: View {
                     .font(.headline)
             }
         }
+        .loadHeartRateOverlay(
+            for: timelineModel,
+            isEnabled: isShowingHeartRate,
+            phase: $heartRatePhase,
+            reloadCount: heartRateReloadCount
+        )
     }
 }
