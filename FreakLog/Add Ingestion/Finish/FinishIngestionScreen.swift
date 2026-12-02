@@ -103,7 +103,7 @@ struct FinishIngestionScreen: View {
                 LocationButton(locationName: locationManager.selectedLocation?.name) { sheetToShow = .editLocation }
             }
             .listRowSeparator(.hidden)
-            .onChange(of: selectedTime) { _ in
+            .onChange(of: selectedTimeRange) { _ in
                 selectExperienceBasedOnCurrentTime()
             }
             Section("Notes") {
@@ -220,12 +220,17 @@ struct FinishIngestionScreen: View {
     }
 
     func selectExperienceBasedOnCurrentTime() {
-        experiencesWithinLargerRange = PersistenceController.shared.getExperiences(near: selectedTime)
+        let dates = selectedTimeRange
+        experiencesWithinLargerRange = PersistenceController.shared.getExperiences(near: dates)
         if wantsToForceNewExperience {
             selectedExperience = nil
         } else {
-            selectedExperience = ExperienceLogic.closestExperience(from: experiencesWithinLargerRange, to: selectedTime)
+            selectedExperience = ExperienceLogic.closestExperience(from: experiencesWithinLargerRange, to: dates)
         }
+    }
+
+    private var selectedTimeRange: ClosedRange<Date> {
+        selectedTime...((selectedTimePickerOption == .timeRange) ? max(selectedTime, selectedEndTime) : selectedTime)
     }
 
     private var substanceNames: [String] {
