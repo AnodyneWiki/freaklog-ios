@@ -11,6 +11,7 @@ struct TimelineSection: View {
     var timedNotes: [TimedNote] = []
     var firstIngestionTimeForNotes: Date?
     var editTimedNote: ((TimedNote) -> Void)?
+    var remindAboutTimedNote: ((TimedNote) -> Void)?
     var heartRateReadings: [HeartRateReading] = []
     var isShowingHeartRate: Binding<Bool>?
     var heartRatePhase: HeartRatePhase = .idle
@@ -83,6 +84,15 @@ struct TimelineSection: View {
                             }
                         }
                         .foregroundStyle(.primary)
+                        .contextMenu {
+                            if let remindAboutTimedNote {
+                                Button {
+                                    remindAboutTimedNote(note)
+                                } label: {
+                                    Label("Set Reminder", systemImage: "bell")
+                                }
+                            }
+                        }
                     }
                 }
             }

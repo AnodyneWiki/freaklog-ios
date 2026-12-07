@@ -45,6 +45,7 @@ struct JournalBackup: Codable {
     PersistenceController.areRedosesDrawnIndividuallyKey,
     PersistenceController.shouldAutomaticallyStartLiveActivityKey,
     PersistenceController.independentSubstanceHeightKey,
+    TimelineModel.combinesComparableRoutesKey,
     PersistenceController.fabButtonPositionKey,
     PersistenceController.dynamicExperienceRangeHoursKey,
     PersistenceController.sendWebhooksEnabledKey,

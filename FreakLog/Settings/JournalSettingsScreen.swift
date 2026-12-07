@@ -7,6 +7,7 @@ struct JournalSettingsScreen: View {
     @AppStorage(PersistenceController.fabButtonPositionKey) var fabButtonPosition: FabButtonPosition = .right
     @AppStorage(PersistenceController.areRedosesDrawnIndividuallyKey) var areRedosesDrawnIndividually: Bool = true
     @AppStorage(PersistenceController.independentSubstanceHeightKey) var areSubstanceHeightsIndependent: Bool = true
+    @AppStorage(TimelineModel.combinesComparableRoutesKey) private var combinesRoutes = false
     @AppStorage(PersistenceController.isHidingDosageDotsKey) var isHidingDosageDots: Bool = false
     @AppStorage(PersistenceController.isHidingToleranceChartInExperienceKey) var isHidingToleranceChartInExperience: Bool = false
     @AppStorage(PersistenceController.isHidingSubstanceInfoInExperienceKey) var isHidingSubstanceInfoInExperience: Bool = false
@@ -55,19 +56,21 @@ struct JournalSettingsScreen: View {
             Section {
                 Toggle("Draw redoses individually", isOn: $areRedosesDrawnIndividually)
                 Toggle("Independent substance heights", isOn: $areSubstanceHeightsIndependent)
+                Toggle("Combine comparable routes", isOn: $combinesRoutes)
                 Toggle("Dosage dots", isOn: $isHidingDosageDots.inverted)
             } header: {
                 Text("Timeline")
             } footer: {
-                Text(
-                    "Redoses drawn individually get their own curve instead of adding up into one. "
-                        + "Independent heights scale each substance to its own maximum "
-                        + "instead of comparing heights across substances."
-                )
+                Text("Combine routes when they share a reference amount and have complete duration estimates. Independent heights scale curves to fit separately.")
             }
             .tint(.accentColor)
 
             Section("Experience") {
+                NavigationLink {
+                    JournalRemindersScreen()
+                } label: {
+                    Label("Journal Reminders", systemImage: "bell")
+                }
                 Toggle("Tolerance chart", isOn: $isHidingToleranceChartInExperience.inverted)
                 Toggle("Substance info", isOn: $isHidingSubstanceInfoInExperience.inverted)
                 if LiveActivities.areAvailable {

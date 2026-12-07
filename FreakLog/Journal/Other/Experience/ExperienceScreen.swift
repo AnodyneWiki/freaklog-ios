@@ -133,6 +133,8 @@ struct ExperienceScreen: View {
     @AppStorage(PersistenceController.isHidingSubstanceInfoInExperienceKey) var isHidingSubstanceInfoInExperience: Bool = false
     @AppStorage(PersistenceController.areRedosesDrawnIndividuallyKey) var areRedosesDrawnIndividually: Bool = true
     @AppStorage(PersistenceController.independentSubstanceHeightKey) var areSubstanceHeightsIndependent: Bool = true
+    @AppStorage(TimelineModel.combinesComparableRoutesKey) private var combinesRoutes = false
+    @State private var noteReminder: JournalReminderDraft?
     @AppStorage(PersistenceController.isOpenLastExperienceSiriTipVisibleKey) private var isSiriTipVisible = false
     @AppStorage(PersistenceController.fabButtonPositionKey) var fabButtonPosition: FabButtonPosition = .right
     @AppStorage(PersistenceController.isAssistantEnabledKey) private var isAssistantEnabled = false
@@ -148,6 +150,7 @@ struct ExperienceScreen: View {
         case addLocation
         case addRating
         case addTimedNote
+        case reminder
         case editTimedNote(timedNote: TimedNote)
         case editIngestion(ingestion: Ingestion)
         // The assistant about this experience, asking the prompt right away if there is one
@@ -182,7 +185,8 @@ struct ExperienceScreen: View {
         let myTimelineModel: TimelineModel? = (!myIngestions.isEmpty || !timedNotesSorted.isEmpty)
             ? experience.getMyTimeLineModel(
                 areRedosesDrawnIndividually: areRedosesDrawnIndividually,
-                areSubstanceHeightsIndependent: areSubstanceHeightsIndependent
+                areSubstanceHeightsIndependent: areSubstanceHeightsIndependent,
+                combinesComparableRoutes: combinesRoutes
             )
             : nil
         FabPosition(alignment: fabButtonPosition.alignment) {
@@ -225,6 +229,10 @@ struct ExperienceScreen: View {
                             timedNotes: timedNotesSorted,
                             firstIngestionTimeForNotes: firstIngestionTime,
                             editTimedNote: { sheetToShow = .editTimedNote(timedNote: $0) },
+                            remindAboutTimedNote: { note in
+                                let date = note.timeUnwrapped > .now ? note.timeUnwrapped : Date.now.addingTimeInterval(3600)
+                                noteReminder = JournalReminderDraft(date: date, source: .timedNote)
+                            },
                             heartRateReadings: isShowingHeartRate ? heartRatePhase.readings : [],
                             isShowingHeartRate: $isShowingHeartRate,
                             heartRatePhase: heartRatePhase,
@@ -369,6 +377,8 @@ struct ExperienceScreen: View {
                         AddRatingScreen(experience: experience, canDefineOverall: experience.overallRating == nil)
                     case .addTimedNote:
                         AddTimedNoteScreen(experience: experience)
+                    case .reminder:
+                        JournalReminderEditor(draft: JournalReminderDraft())
                     case let .editTimedNote(timedNote):
                         EditTimedNoteScreen(timedNote: timedNote, experience: experience)
                     case let .editIngestion(ingestion):
@@ -383,6 +393,7 @@ struct ExperienceScreen: View {
                 HiddenTimelineItemsScreen(experience: experience, includesRatings: isEyeOpen)
             }
         }
+        .sheet(item: $noteReminder) { JournalReminderEditor(draft: $0) }
         .alert("Couldn’t delete this experience", isPresented: $isShowingDeleteError) {
             Button("OK", role: .cancel) {}
         }

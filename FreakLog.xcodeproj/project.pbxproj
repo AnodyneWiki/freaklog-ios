@@ -232,6 +232,7 @@
 		EA48F89029DD5076007DA8C5 /* CustomSubstanceCodable.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA48F88F29DD5076007DA8C5 /* CustomSubstanceCodable.swift */; };
 		EA48F89229DD50B8007DA8C5 /* RatingCodable.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA48F89129DD50B8007DA8C5 /* RatingCodable.swift */; };
 		EA48F89829E6E27C007DA8C5 /* InteractionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA48F89729E6E27C007DA8C5 /* InteractionTests.swift */; };
+		D0DF20881907FB9EAAD183BA /* TimelineModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B88210E5CA8A85131877E36 /* TimelineModelTests.swift */; };
 		69AF3764A4B2D6E290A43037 /* AnodyneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 489EA637E280FBFCD29E9A59 /* AnodyneTests.swift */; };
 		846242B7270ECB95D4ECB660 /* CustomRoaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32DF0D2E81B1E69E78F902EC /* CustomRoaTests.swift */; };
 		D18F7D908F5AA0D2EBC6D806 /* JournalFileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 877EFE56FF3E44E09BDFB6F1 /* JournalFileTests.swift */; };
@@ -265,6 +266,7 @@
 		8E800FDA18791553DD1D74D4 /* EventTimeText.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7E5114CA42F5F5235ECD94E /* EventTimeText.swift */; };
 		EA4B8A2B2AA2FF2A009918DE /* ExperienceToolbarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA4B8A2A2AA2FF2A009918DE /* ExperienceToolbarContent.swift */; };
 		7237676A0514172766E42057 /* ExperienceHeartRateScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 445F110258BFCD2AC1657D60 /* ExperienceHeartRateScreen.swift */; };
+		62D20C4806206E8AD5724230 /* JournalRemindersScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9837DDCABD6AA63BC2AE9E2 /* JournalRemindersScreen.swift */; };
 		EA4B8A2F2AA6E231009918DE /* TimedNoteCodable.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA4B8A2E2AA6E231009918DE /* TimedNoteCodable.swift */; };
 		EA4B8A312AA6FF02009918DE /* LockTimeOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA4B8A302AA6FF02009918DE /* LockTimeOption.swift */; };
 		EA50E4E4294B70A400B8D1FC /* EditIngestionScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA50E4E3294B70A400B8D1FC /* EditIngestionScreen.swift */; };
@@ -689,6 +691,7 @@
 		EA48F88F29DD5076007DA8C5 /* CustomSubstanceCodable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomSubstanceCodable.swift; sourceTree = "<group>"; };
 		EA48F89129DD50B8007DA8C5 /* RatingCodable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingCodable.swift; sourceTree = "<group>"; };
 		EA48F89729E6E27C007DA8C5 /* InteractionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractionTests.swift; sourceTree = "<group>"; };
+		0B88210E5CA8A85131877E36 /* TimelineModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineModelTests.swift; sourceTree = "<group>"; };
 		489EA637E280FBFCD29E9A59 /* AnodyneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnodyneTests.swift; sourceTree = "<group>"; };
 		32DF0D2E81B1E69E78F902EC /* CustomRoaTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomRoaTests.swift; sourceTree = "<group>"; };
 		877EFE56FF3E44E09BDFB6F1 /* JournalFileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalFileTests.swift; sourceTree = "<group>"; };
@@ -718,6 +721,7 @@
 		E7E5114CA42F5F5235ECD94E /* EventTimeText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventTimeText.swift; sourceTree = "<group>"; };
 		EA4B8A2A2AA2FF2A009918DE /* ExperienceToolbarContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperienceToolbarContent.swift; sourceTree = "<group>"; };
 		445F110258BFCD2AC1657D60 /* ExperienceHeartRateScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ExperienceHeartRateScreen.swift"; sourceTree = "<group>"; };
+		E9837DDCABD6AA63BC2AE9E2 /* JournalRemindersScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "JournalRemindersScreen.swift"; sourceTree = "<group>"; };
 		EA4B8A2E2AA6E231009918DE /* TimedNoteCodable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimedNoteCodable.swift; sourceTree = "<group>"; };
 		EA4B8A302AA6FF02009918DE /* LockTimeOption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockTimeOption.swift; sourceTree = "<group>"; };
 		EA50E4E3294B70A400B8D1FC /* EditIngestionScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditIngestionScreen.swift; sourceTree = "<group>"; };
@@ -1743,6 +1747,7 @@
 				C2BEEDEB557AAAECE4EDB10E /* SubstanceColorTests.swift */,
 				EACB6E5127D2592800940291 /* DecodingTests.swift */,
 				EA48F89729E6E27C007DA8C5 /* InteractionTests.swift */,
+				0B88210E5CA8A85131877E36 /* TimelineModelTests.swift */,
 				489EA637E280FBFCD29E9A59 /* AnodyneTests.swift */,
 				32DF0D2E81B1E69E78F902EC /* CustomRoaTests.swift */,
 				877EFE56FF3E44E09BDFB6F1 /* JournalFileTests.swift */,
@@ -1968,6 +1973,7 @@
 				E7E5114CA42F5F5235ECD94E /* EventTimeText.swift */,
 				EA4B8A2A2AA2FF2A009918DE /* ExperienceToolbarContent.swift */,
 				445F110258BFCD2AC1657D60 /* ExperienceHeartRateScreen.swift */,
+				E9837DDCABD6AA63BC2AE9E2 /* JournalRemindersScreen.swift */,
 				EA48F8A129E98E88007DA8C5 /* TimeDisplayStyle.swift */,
 				EA48F8A329E991C6007DA8C5 /* DateDifference.swift */,
 			);
@@ -2258,6 +2264,7 @@
 				08AA17335F4E57A79FAAB52D /* WebhookTests.swift in Sources */,
 				09EB66F04CE922480F97A79A /* SubstanceColorTests.swift in Sources */,
 				EA48F89829E6E27C007DA8C5 /* InteractionTests.swift in Sources */,
+				D0DF20881907FB9EAAD183BA /* TimelineModelTests.swift in Sources */,
 				69AF3764A4B2D6E290A43037 /* AnodyneTests.swift in Sources */,
 				846242B7270ECB95D4ECB660 /* CustomRoaTests.swift in Sources */,
 				D18F7D908F5AA0D2EBC6D806 /* JournalFileTests.swift in Sources */,
@@ -2430,6 +2437,7 @@
 				EA302E482B381C2F007F113F /* FinishIngestionScreenArguments.swift in Sources */,
 				EA4B8A2B2AA2FF2A009918DE /* ExperienceToolbarContent.swift in Sources */,
 				7237676A0514172766E42057 /* ExperienceHeartRateScreen.swift in Sources */,
+				62D20C4806206E8AD5724230 /* JournalRemindersScreen.swift in Sources */,
 				EA4189FD2966DA4500DEA663 /* MDMAOptimalDoseSection.swift in Sources */,
 				EA55CEB92A3F290900FE1A44 /* DotRows.swift in Sources */,
 				EA4B8A192A9B2A89009918DE /* TimedNoteRow.swift in Sources */,

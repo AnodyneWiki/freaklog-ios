@@ -2,6 +2,8 @@ import Foundation
 import SwiftUI
 
 struct TimelineModel: Hashable {
+    static let combinesComparableRoutesKey = "timelineCombinesComparableRoutes"
+
     static func == (lhs: TimelineModel, rhs: TimelineModel) -> Bool {
         lhs.contentHash == rhs.contentHash
     }
@@ -20,6 +22,7 @@ struct TimelineModel: Hashable {
     let ratingDrawables: [RatingDrawable]
     let timedNoteDrawables: [TimedNoteDrawable]
     let axisDrawable: AxisDrawable
+    let supportsCombiningRoutes: Bool
 
     var timeRange: ClosedRange<Date> {
         startTime...startTime.addingTimeInterval(max(0, totalWidth))
@@ -42,6 +45,7 @@ struct TimelineModel: Hashable {
         let roaDuration: RoaDuration?
         let weightedLines: [WeightedLine]
         let ingestionRanges: [IngestionRange]
+        let canCombine: Bool
     }
 
     // swiftlint:disable function_body_length
@@ -52,7 +56,8 @@ struct TimelineModel: Hashable {
         areRedosesDrawnIndividually: Bool,
         areSubstanceHeightsIndependent: Bool,
         visibleTimeRange: ClosedRange<Date>? = nil,
-        alignedTimeRange: ClosedRange<Date>? = nil
+        alignedTimeRange: ClosedRange<Date>? = nil,
+        combinesComparableRoutes: Bool = false
     ) {
 
         let startTime: Date
@@ -72,9 +77,10 @@ struct TimelineModel: Hashable {
         self.startTime = startTime
 
         let substanceGroupsWithRepoInfo = getSubstanceGroupWithRepoInfo(substanceIngestionGroups: substanceGroups)
-        var roaGroups: [RoaGroup] = []
-        for substanceGroup in substanceGroupsWithRepoInfo {
-            for routeGroup in substanceGroup.routeGroups {
+        var canCombineRoutes = false
+        var groupDrawables: [GroupDrawable] = []
+        let roaGroups = zip(substanceGroups, substanceGroupsWithRepoInfo).flatMap { substance, resolvedSubstance in
+            let routes = zip(substance.routeMinInfos, resolvedSubstance.routeGroups).map { route, routeGroup in
                 let ingestionRanges = routeGroup.ingestions.compactMap { ingestion in
                     if let endTime = ingestion.endTime {
                         IngestionRange(startTime: ingestion.time, endTime: endTime)
@@ -82,8 +88,8 @@ struct TimelineModel: Hashable {
                         nil
                     }
                 }
-                let group = RoaGroup(
-                    color: substanceGroup.color,
+                return RoaGroup(
+                    color: resolvedSubstance.color,
                     roaDuration: routeGroup.roaDuration,
                     weightedLines: routeGroup.ingestions.map { ingestion in
                         WeightedLine(
@@ -94,23 +100,40 @@ struct TimelineModel: Hashable {
                             onsetDelayInHours: ingestion.onsetDelayInHours
                         )
                     },
-                    ingestionRanges: ingestionRanges
+                    ingestionRanges: ingestionRanges,
+                    canCombine: route.canCombine
                 )
-                roaGroups.append(group)
             }
+            let comparable = routes.filter(\.canCombine)
+            let references = substance.routeMinInfos.filter(\.canCombine)
+            let referenceUnits = Set(references.compactMap(\.commonDoseUnits))
+            let referenceDoses = Set(references.compactMap(\.commonDose))
+            let canCombine = comparable.count > 1 && referenceUnits.count == 1 && referenceDoses.count == 1
+            canCombineRoutes = canCombineRoutes || canCombine
+            let combines = combinesComparableRoutes && canCombine
+            if combines {
+                groupDrawables.append(GroupDrawable(
+                    startGraph: startTime,
+                    color: resolvedSubstance.color,
+                    combinedRoutes: comparable,
+                    areSubstanceHeightsIndependent: areSubstanceHeightsIndependent
+                ))
+            }
+            for group in routes where !combines || !group.canCombine {
+                groupDrawables.append(GroupDrawable(
+                    startGraph: startTime,
+                    color: group.color,
+                    roaDuration: group.roaDuration,
+                    weightedLines: group.weightedLines,
+                    areRedosesDrawnIndividually: areRedosesDrawnIndividually,
+                    areSubstanceHeightsIndependent: areSubstanceHeightsIndependent
+                ))
+            }
+            return routes
         }
-        var groupDrawables = roaGroups.map { group in
-            GroupDrawable(
-                startGraph: startTime,
-                color: group.color,
-                roaDuration: group.roaDuration,
-                weightedLines: group.weightedLines,
-                areRedosesDrawnIndividually: areRedosesDrawnIndividually,
-                areSubstanceHeightsIndependent: areSubstanceHeightsIndependent
-            )
-        }.sorted { lhs, rhs in
-            lhs.startInSeconds < rhs.startInSeconds
-        } // sort makes sure that lines are always drawn in the same order such that lines with a later ingestion time are drawn on top.
+        supportsCombiningRoutes = canCombineRoutes
+        // Later ingestion curves are drawn on top.
+        groupDrawables.sort { $0.startInSeconds < $1.startInSeconds }
         let maxHeight = groupDrawables.map { group in
             group.nonNormalizedHeight
         }.max() ?? 1
@@ -197,6 +220,7 @@ struct TimelineModel: Hashable {
         }
         hasher.combine(areRedosesDrawnIndividually)
         hasher.combine(areSubstanceHeightsIndependent)
+        hasher.combine(combinesComparableRoutes)
         contentHash = hasher.finalize()
     }
     // swiftlint:enable function_body_length
