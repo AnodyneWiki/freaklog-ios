@@ -1,0 +1,43 @@
+FREAKLOG-BACKUP/1
+{
+  "format": "FreakLog Backup",
+  "formatVersion": 6,
+  "dataModel": "FreakLog Version 16",
+  "appVersion": "1.6.0",
+  "created": "2026-11-25T10:00:00.000000Z",
+  "settings": {},
+  "entities": {
+    "CustomRoa": [],
+    "CustomSubstance": [],
+    "CustomUnit": [],
+    "Experience": [],
+    "ExperienceLocation": [],
+    "Formulation": [],
+    "FormulationComponent": [],
+    "Ingestion": [],
+    "ShulginRating": [],
+    "Spray": [],
+    "SubstanceCompanion": [],
+    "SubstanceOverride": [],
+    "TimedNote": [
+      {
+        "id": "note-1",
+        "attributes": {
+          "colorAsText": "blue",
+          "creationDate": "2026-11-25T10:00:00.000000Z",
+          "energy": "low",
+          "isPartOfTimeline": true,
+          "mood": "pleasant",
+          "note": "A quiet morning",
+          "time": "2026-11-25T09:00:00.000000Z"
+        },
+        "relationships": {
+          "experience": null,
+          "webhookMessages": []
+        }
+      }
+    ],
+    "WebhookMessage": [],
+    "WebhookPreset": []
+  }
+}

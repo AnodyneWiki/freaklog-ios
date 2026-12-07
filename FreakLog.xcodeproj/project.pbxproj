@@ -34,6 +34,7 @@
 		3299B823EBF5402A8783199E /* Backup v3.json in Resources */ = {isa = PBXBuildFile; fileRef = 8074799CAA2845438E26BC7D /* Backup v3.json */; };
 		A0F2111BAF5DC7A542F77698 /* Backup v4.json in Resources */ = {isa = PBXBuildFile; fileRef = 050CB115A621D9CF84A3F1BC /* Backup v4.json */; };
 		C1F2111BAF5DC7A542F77699 /* Backup v5.json in Resources */ = {isa = PBXBuildFile; fileRef = C20CB115A621D9CF84A3F1BD /* Backup v5.json */; };
+		D4F2111BAF5DC7A542F7769A /* Backup v6.json in Resources */ = {isa = PBXBuildFile; fileRef = D50CB115A621D9CF84A3F1BE /* Backup v6.json */; };
 		E213A5DDB00B0DF093406B79 /* JournalBackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05F86F05078132FF5720396E /* JournalBackupTests.swift */; };
 		083A8FB3A2B702E0CE45DF4C /* UnifiedSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0A1564B8642BDA2188908CB /* UnifiedSearchTests.swift */; };
 		CABA846C38A5B3242D8D9E4A /* IngestionPrefillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C58F2402BD1327460300904 /* IngestionPrefillTests.swift */; };
@@ -512,6 +513,7 @@
 		8074799CAA2845438E26BC7D /* Backup v3.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = "Backup v3.json"; sourceTree = "<group>"; };
 		050CB115A621D9CF84A3F1BC /* Backup v4.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = "Backup v4.json"; sourceTree = "<group>"; };
 		C20CB115A621D9CF84A3F1BD /* Backup v5.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = "Backup v5.json"; sourceTree = "<group>"; };
+		D50CB115A621D9CF84A3F1BE /* Backup v6.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = "Backup v6.json"; sourceTree = "<group>"; };
 		05F86F05078132FF5720396E /* JournalBackupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalBackupTests.swift; sourceTree = "<group>"; };
 		A0A1564B8642BDA2188908CB /* UnifiedSearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnifiedSearchTests.swift; sourceTree = "<group>"; };
 		6C58F2402BD1327460300904 /* IngestionPrefillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "IngestionPrefillTests.swift"; sourceTree = "<group>"; };
@@ -527,6 +529,7 @@
 		8465BDFDBAAD424484E05932 /* PW Version 13.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "PW Version 13.xcdatamodel"; sourceTree = "<group>"; };
 		B1239587B114576FB96E204D /* FreakLog Version 14.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "FreakLog Version 14.xcdatamodel"; sourceTree = "<group>"; };
 		C3239587B114576FB96E204E /* FreakLog Version 15.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "FreakLog Version 15.xcdatamodel"; sourceTree = "<group>"; };
+		D6239587B114576FB96E204F /* FreakLog Version 16.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "FreakLog Version 16.xcdatamodel"; sourceTree = "<group>"; };
 		04C2A73124B37921B3E4BE39 /* FormulationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormulationTests.swift; sourceTree = "<group>"; };
 		34766EF117484EC38443A386 /* LocationPickerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationPickerTests.swift; sourceTree = "<group>"; };
 		0DD0195B9146BC4ED209D0F5 /* WebhookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebhookTests.swift; sourceTree = "<group>"; };
@@ -1734,6 +1737,7 @@
 				8074799CAA2845438E26BC7D /* Backup v3.json */,
 				050CB115A621D9CF84A3F1BC /* Backup v4.json */,
 				C20CB115A621D9CF84A3F1BD /* Backup v5.json */,
+				D50CB115A621D9CF84A3F1BE /* Backup v6.json */,
 				05F86F05078132FF5720396E /* JournalBackupTests.swift */,
 				A0A1564B8642BDA2188908CB /* UnifiedSearchTests.swift */,
 				6C58F2402BD1327460300904 /* IngestionPrefillTests.swift */,
@@ -2177,6 +2181,7 @@
 				3299B823EBF5402A8783199E /* Backup v3.json in Resources */,
 				A0F2111BAF5DC7A542F77698 /* Backup v4.json in Resources */,
 				C1F2111BAF5DC7A542F77699 /* Backup v5.json in Resources */,
+				D4F2111BAF5DC7A542F7769A /* Backup v6.json in Resources */,
 				EA98D9112972968100D94E65 /* Roa.json in Resources */,
 				37BF62276746BAB9CF20CFDC /* Anodyne.json in Resources */,
 			);
@@ -3111,6 +3116,7 @@
 		EAE4715626CBA664009FB0EC /* Main.xcdatamodeld */ = {
 			isa = XCVersionGroup;
 			children = (
+				D6239587B114576FB96E204F /* FreakLog Version 16.xcdatamodel */,
 				C3239587B114576FB96E204E /* FreakLog Version 15.xcdatamodel */,
 				B1239587B114576FB96E204D /* FreakLog Version 14.xcdatamodel */,
 				8465BDFDBAAD424484E05932 /* PW Version 13.xcdatamodel */,
@@ -3128,7 +3134,7 @@
 				EA83D75127C91DB5004F1E0C /* PW Version 1.xcdatamodel */,
 				EAE4715726CBA664009FB0EC /* Goya.xcdatamodel */,
 			);
-			currentVersion = C3239587B114576FB96E204E /* FreakLog Version 15.xcdatamodel */;
+			currentVersion = D6239587B114576FB96E204F /* FreakLog Version 16.xcdatamodel */;
 			path = Main.xcdatamodeld;
 			sourceTree = "<group>";
 			versionGroupType = wrapper.xcdatamodel;
