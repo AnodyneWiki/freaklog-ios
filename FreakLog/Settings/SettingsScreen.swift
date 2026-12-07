@@ -239,6 +239,30 @@ private struct JournalDataSettings: View {
                         Image(systemName: "arrow.left.arrow.right")
                     }
                 }
+                NavigationLink {
+                    JournalExportReview(viewModel: viewModel, isBackup: false, pwJournalVersion: .current)
+                } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("PW Journal 18.0")
+                            Text("Journal transfer JSON").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "doc.text")
+                    }
+                }
+                NavigationLink {
+                    JournalExportReview(viewModel: viewModel, isBackup: false, pwJournalVersion: .legacy)
+                } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("PW Journal 11.11")
+                            Text("Legacy transfer JSON").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "doc.text")
+                    }
+                }
             }
             Section("Presets") {
                 NavigationLink {
@@ -500,6 +524,7 @@ private struct JournalExportReview: View {
     @EnvironmentObject private var toastViewModel: ToastViewModel
     let isBackup: Bool
     var isAndroidTransfer = false
+    var pwJournalVersion: PWJournalTransferVersion?
     @State private var preparation = UUID()
     @State private var prepared: SettingsScreen.PreparedExport?
     @State private var exportError: String?
@@ -512,6 +537,7 @@ private struct JournalExportReview: View {
     @AppStorage(PersistenceController.lastJournalBackupDateKey) private var lastBackupTime = 0.0
 
     private var formatName: String {
+        if let pwJournalVersion { return pwJournalVersion.name }
         if isAndroidTransfer { return "Android Transfer" }
         return isBackup ? "FreakLog Backup" : "Journal JSON"
     }
@@ -579,6 +605,13 @@ private struct JournalExportReview: View {
                 if isAndroidTransfer {
                     Text("Experience locations")
                     Text("Custom substances and custom units")
+                } else if let pwJournalVersion {
+                    Text("Experience locations and custom units")
+                    if pwJournalVersion == .current {
+                        Text("Timeline visibility")
+                    } else {
+                        Text("Custom substance names, units and descriptions")
+                    }
                 } else {
                     Text("Locations saved on experiences and individual ingestions")
                     Text("Custom substances, units, formulations and overrides")
@@ -603,6 +636,13 @@ private struct JournalExportReview: View {
                     if isAndroidTransfer {
                         Text("Individual ingestion locations and timeline visibility")
                         Text("Formulation definitions and links, and custom route overrides")
+                    } else if let pwJournalVersion {
+                        Text("Individual ingestion locations and administration sites")
+                        Text("Formulations, route overrides and exact custom colors")
+                        if pwJournalVersion == .current {
+                            Text("Standalone custom substance definitions")
+                            Text("Default routes on custom units")
+                        }
                     }
                 }
             }
@@ -623,7 +663,8 @@ private struct JournalExportReview: View {
         .task(id: preparation) {
             guard prepared == nil else { return }
             do {
-                let export = try await (isBackup ? viewModel.exportBackup() : viewModel.exportData(forAndroid: isAndroidTransfer))
+                let export = try await (isBackup ? viewModel.exportBackup() : viewModel.exportData(
+                    forAndroid: isAndroidTransfer, pwJournalVersion: pwJournalVersion))
                 if !Task.isCancelled { prepared = export }
             } catch {
                 if !Task.isCancelled {
@@ -685,7 +726,7 @@ private struct JournalExportReview: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(formatName).font(.headline)
-                Text(isAndroidTransfer ? "For FreakLog Android 11.36" : isBackup ? "Restore in FreakLog" : "Portable journal data")
+                Text(formatSubtitle)
                     .foregroundStyle(.secondary)
                 if let prepared {
                     Text(prepared.file.data.count.formatted(.byteCount(style: .file)))
@@ -696,6 +737,12 @@ private struct JournalExportReview: View {
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
+    }
+
+    private var formatSubtitle: String {
+        if pwJournalVersion != nil { return "Journal transfer JSON" }
+        if isAndroidTransfer { return "For FreakLog Android 11.36" }
+        return isBackup ? "Restore in FreakLog" : "Portable journal data"
     }
 }
 
