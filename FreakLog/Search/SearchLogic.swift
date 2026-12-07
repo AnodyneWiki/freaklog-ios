@@ -78,13 +78,38 @@ extension SearchLogic {
 // Each term can match a different field. For example, an experience can match two
 // substance names from separate ingestions plus a word in a timed note.
 struct UnifiedJournalQuery {
+    enum IngestionKind: CaseIterable {
+        case any, formulationComponent, standalone
+
+        var title: String {
+            switch self {
+            case .any: String(localized: "All Ingestions")
+            case .formulationComponent: String(localized: "Formulation Components")
+            case .standalone: String(localized: "Standalone Ingestions")
+            }
+        }
+
+        func condition(for keyPath: String) -> String? {
+            switch self {
+            case .any: nil
+            case .formulationComponent: "\(keyPath) != nil"
+            case .standalone: "\(keyPath) == nil"
+            }
+        }
+    }
+
     let terms: [String]
     let substanceNames: [String: [String]]
     let favoritesOnly: Bool
+    let ingestionKind: IngestionKind
 
-    init(terms: [String], customSubstances: [CustomSubstance], favoritesOnly: Bool) {
+    init(
+        terms: [String], customSubstances: [CustomSubstance], favoritesOnly: Bool,
+        ingestionKind: IngestionKind = .any
+    ) {
         self.terms = terms
         self.favoritesOnly = favoritesOnly
+        self.ingestionKind = ingestionKind
         let catalog = SubstanceRepo.shared.substances.map { substance in
             (substance.name, [substance.name, substance.displayName] + substance.commonNames)
         }
@@ -120,36 +145,29 @@ struct UnifiedJournalQuery {
             return NSCompoundPredicate(orPredicateWithSubpredicates: matches) as NSPredicate
         }
         if favoritesOnly { clauses.append(NSPredicate(format: "isFavorite == YES")) }
+        if let condition = ingestionKind.condition(for: "$i.formulation") {
+            clauses.append(NSPredicate(format: "SUBQUERY(ingestions, $i, \(condition)).@count > 0"))
+        }
         request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: clauses)
         return request
     }
 
     private func ingestionSubquery(for term: String) -> NSPredicate {
+        let ingestionFields = ["note", "substanceName", "consumerName", "customUnit.name", "formulation.name"]
+        var comparisons = ingestionFields.map { "$i.\($0) CONTAINS[cd] %@" }
+        var arguments: [Any] = ingestionFields.map { _ in term }
         if let names = substanceNames[term], !names.isEmpty {
-            return NSPredicate(
-                format: """
-                    SUBQUERY(ingestions, $i, \
-                    $i.note CONTAINS[cd] %@ OR \
-                    $i.substanceName CONTAINS[cd] %@ OR \
-                    $i.consumerName CONTAINS[cd] %@ OR \
-                    $i.customUnit.name CONTAINS[cd] %@ OR \
-                    $i.formulation.name CONTAINS[cd] %@ OR \
-                    $i.substanceName IN %@).@count > 0
-                    """,
-                term, term, term, term, term, names
-            )
+            comparisons.append("$i.substanceName IN %@")
+            arguments.append(names)
         }
-        return NSPredicate(
-            format: """
-                SUBQUERY(ingestions, $i, \
-                $i.note CONTAINS[cd] %@ OR \
-                $i.substanceName CONTAINS[cd] %@ OR \
-                $i.consumerName CONTAINS[cd] %@ OR \
-                $i.customUnit.name CONTAINS[cd] %@ OR \
-                $i.formulation.name CONTAINS[cd] %@).@count > 0
-                """,
-            term, term, term, term, term
-        )
+        let matchingFields = comparisons.joined(separator: " OR ")
+        let filter: String
+        if let condition = ingestionKind.condition(for: "$i.formulation") {
+            filter = "\(condition) AND (\(matchingFields))"
+        } else {
+            filter = matchingFields
+        }
+        return NSPredicate(format: "SUBQUERY(ingestions, $i, \(filter)).@count > 0", argumentArray: arguments)
     }
 
     func ingestionsRequest(limit: Int) -> NSFetchRequest<Ingestion> {
@@ -164,6 +182,9 @@ struct UnifiedJournalQuery {
             return NSCompoundPredicate(orPredicateWithSubpredicates: matches) as NSPredicate
         }
         if favoritesOnly { clauses.append(NSPredicate(format: "experience.isFavorite == YES")) }
+        if let condition = ingestionKind.condition(for: "formulation") {
+            clauses.append(NSPredicate(format: condition))
+        }
         request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: clauses)
         return request
     }

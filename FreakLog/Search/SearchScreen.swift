@@ -54,7 +54,6 @@ struct SearchScreen: View {
     @AppStorage(PersistenceController.isEyeOpenKey2) private var isEyeOpen = false
     @AppStorage(PersistenceController.isSearchSubstanceSiriTipVisibleKey) private var isSiriTipVisible = false
     @AppStorage(PersistenceController.anodyneInstanceURLKey) private var anodyneInstanceURL = ""
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var filters = UnifiedSearchFilters()
     @State private var isShowingFilters = false
     @State private var isShowingAddCustomSubstance = false
@@ -77,13 +76,16 @@ struct SearchScreen: View {
     private var visibleScope: UnifiedSearchScope { isEyeOpen ? scope : .journal }
     private var categories: [String] { SubstanceRepo.shared.categories.map(\.name) }
     private var terms: [String] { SearchLogic.unifiedTerms(in: searchText) }
+    private var journalIsFiltered: Bool {
+        favoritesOnly || filters.journalType != .all || filters.ingestionKind != .any
+    }
     private var filterIsActive: Bool {
-        (visibleScope.includesJournal && (favoritesOnly || filters.journalType != .all))
+        (visibleScope.includesJournal && journalIsFiltered)
             || (visibleScope.includesLibrary && filters.libraryIsFiltered)
     }
 
     var body: some View {
-        searchableResults
+        scopedSearch
             .textInputAutocapitalization(.never)
             .disableAutocorrection(true)
             .navigationTitle(startsInJournal ? "Search" : "Substances")
@@ -125,42 +127,32 @@ struct SearchScreen: View {
             }
     }
 
-    private var scopedResults: some View {
-        results.safeAreaInset(edge: .top, spacing: 0) {
-            if isEyeOpen { scopeBar }
-        }
-    }
-
-    private var scopePicker: some View {
-        Picker("Search Scope", selection: $scope) {
-            ForEach(UnifiedSearchScope.allCases) { scope in
-                Text(scope.title).tag(scope)
-            }
-        }
-    }
-
-    @ViewBuilder private var scopeBar: some View {
-        VStack {
-            if dynamicTypeSize.isAccessibilitySize {
-                scopePicker.pickerStyle(.menu)
+    @ViewBuilder private var scopedSearch: some View {
+        if isEyeOpen {
+            if #available(iOS 16.4, *) {
+                searchableResults.searchScopes($scope, activation: .onSearchPresentation) { scopeOptions }
             } else {
-                scopePicker.pickerStyle(.segmented)
+                searchableResults.searchScopes($scope) { scopeOptions }
             }
+        } else {
+            searchableResults
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.bar)
+    }
+
+    private var scopeOptions: some View {
+        ForEach(UnifiedSearchScope.allCases) { scope in
+            Text(scope.title).tag(scope)
+        }
     }
 
     @ViewBuilder private var searchableResults: some View {
         if #available(iOS 17, *) {
-            scopedResults.searchable(
+            results.searchable(
                 text: $searchText, isPresented: $isSearchPresented,
                 placement: .navigationBarDrawer(displayMode: .always), prompt: searchPrompt
             )
         } else {
-            scopedResults.searchable(
+            results.searchable(
                 text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: searchPrompt
             )
         }
@@ -170,7 +162,9 @@ struct SearchScreen: View {
         if visibleScope != .anodyne {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
                 filterButton
-                if visibleScope.includesLibrary { libraryActions }
+                if visibleScope.includesLibrary || (visibleScope.includesJournal && !terms.isEmpty) {
+                    searchActions
+                }
             }
         }
     }
@@ -185,18 +179,33 @@ struct SearchScreen: View {
         .accessibilityAddTraits(filterIsActive ? .isSelected : [])
     }
 
-    private var libraryActions: some View {
+    private var searchActions: some View {
         Menu {
-            createSubstanceButton
-            if customSubstances.count > 1 {
-                NavigationLink {
-                    SimilarCustomSubstancesScreen()
-                } label: {
-                    Label("Review Similar Names", systemImage: "rectangle.on.rectangle")
+            if visibleScope.includesJournal && !terms.isEmpty {
+                Section {
+                    calendarLink
+                }
+            }
+            if visibleScope.includesLibrary {
+                Section {
+                    createSubstanceButton
+                    if customSubstances.count > 1 {
+                        NavigationLink {
+                            SimilarCustomSubstancesScreen()
+                        } label: {
+                            Label("Review Similar Names", systemImage: "rectangle.on.rectangle")
+                        }
+                    }
                 }
             }
         } label: {
-            Label("Library Actions", systemImage: "ellipsis.circle")
+            Label("Search Actions", systemImage: "ellipsis.circle")
+        }
+    }
+
+    private var calendarLink: some View {
+        NavigationLink(value: GlobalNavigationDestination.calendar) {
+            Label("Open Calendar", systemImage: "calendar")
         }
     }
 
@@ -219,6 +228,11 @@ struct SearchScreen: View {
 
     private var localResults: some View {
         List {
+            if terms.isEmpty && visibleScope.includesJournal {
+                Section {
+                    calendarLink
+                }
+            }
             if filterIsActive {
                 Section {
                     Button {
@@ -230,7 +244,7 @@ struct SearchScreen: View {
                 }
             }
             if visibleScope.includesJournal {
-                if terms.isEmpty && !favoritesOnly {
+                if terms.isEmpty && !journalIsFiltered {
                     if visibleScope == .journal {
                         Text("Search by substance, person, or note. Use quotes to match a phrase.")
                             .foregroundStyle(.secondary)
@@ -240,6 +254,7 @@ struct SearchScreen: View {
                 } else {
                     UnifiedJournalResults(
                         terms: terms, customSubstances: Array(customSubstances), type: filters.journalType,
+                        ingestionKind: filters.ingestionKind,
                         favoritesOnly: favoritesOnly,
                         experienceLimit: experienceLimit, ingestionLimit: ingestionLimit,
                         isEyeOpen: isEyeOpen,
@@ -250,7 +265,7 @@ struct SearchScreen: View {
                     )
                 }
             }
-            if visibleScope == .library || (visibleScope == .all && (!terms.isEmpty || !favoritesOnly)) {
+            if visibleScope == .library || (visibleScope == .all && (!terms.isEmpty || !journalIsFiltered)) {
                 libraryResults
             }
             if visibleScope == .all, !terms.isEmpty, !filters.libraryIsFiltered {
@@ -433,6 +448,7 @@ struct SearchScreen: View {
         if visibleScope.includesJournal {
             if favoritesOnly { labels.append(String(localized: "Favorites")) }
             if filters.journalType != .all { labels.append(filters.journalType.title) }
+            if filters.ingestionKind != .any { labels.append(filters.ingestionKind.title) }
         }
         if visibleScope.includesLibrary {
             if filters.libraryType != .all { labels.append(filters.libraryType.title) }
@@ -444,6 +460,7 @@ struct SearchScreen: View {
     private func clearVisibleFilters() {
         if visibleScope.includesJournal {
             filters.journalType = .all
+            filters.ingestionKind = .any
             favoritesOnly = false
         }
         if visibleScope.includesLibrary { filters.clearLibrary() }
@@ -466,6 +483,7 @@ private struct UnifiedJournalResults: View {
 
     init(
         terms: [String], customSubstances: [CustomSubstance], type: UnifiedSearchFilters.JournalType,
+        ingestionKind: UnifiedJournalQuery.IngestionKind,
         favoritesOnly: Bool, experienceLimit: Int, ingestionLimit: Int, isEyeOpen: Bool,
         showsEmptyState: Bool,
         edit: @escaping (Ingestion) -> Void,
@@ -480,7 +498,10 @@ private struct UnifiedJournalResults: View {
         self.edit = edit
         self.showMoreExperiences = showMoreExperiences
         self.showMoreIngestions = showMoreIngestions
-        let query = UnifiedJournalQuery(terms: terms, customSubstances: customSubstances, favoritesOnly: favoritesOnly)
+        let query = UnifiedJournalQuery(
+            terms: terms, customSubstances: customSubstances, favoritesOnly: favoritesOnly,
+            ingestionKind: ingestionKind
+        )
         let experienceRequest = query.experiencesRequest(limit: experienceLimit + 1)
         if type == .ingestions { experienceRequest.predicate = NSPredicate(value: false) }
         let ingestionRequest = query.ingestionsRequest(limit: ingestionLimit + 1)
