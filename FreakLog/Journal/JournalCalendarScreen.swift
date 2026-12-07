@@ -3,13 +3,51 @@ import SwiftUI
 import HorizonCalendar
 import UIKit
 
+struct JournalDay {
+    static let startHourKey = "journalDayStartHour"
+    static let oneExperiencePerDayKey = "oneExperiencePerDay"
+
+    let calendar: Calendar
+    private let startHour: Int
+
+    init(startHour: Int = 0, calendar: Calendar = .current) {
+        self.calendar = calendar
+        self.startHour = (0..<24).contains(startHour) ? startHour : 0
+    }
+
+    func start(of label: Date) -> Date {
+        let midnight = calendar.startOfDay(for: label)
+        guard startHour != 0 else { return midnight }
+        let start = calendar.date(
+            bySettingHour: startHour, minute: 0, second: 0, of: midnight,
+            matchingPolicy: .nextTime, repeatedTimePolicy: .first
+        )
+        return start.flatMap { calendar.isDate($0, inSameDayAs: midnight) ? $0 : nil } ?? midnight
+    }
+
+    func label(for time: Date) -> Date {
+        let today = calendar.startOfDay(for: time)
+        guard time < start(of: today) else { return today }
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
+        return calendar.startOfDay(for: yesterday)
+    }
+
+    func interval(of component: Calendar.Component, containing time: Date) -> DateInterval? {
+        calendar.dateInterval(of: component, for: label(for: time)).map {
+            DateInterval(start: start(of: $0.start), end: start(of: $0.end))
+        }
+    }
+}
+
 struct JournalCalendarScreen: View {
 
     @FetchRequest
     var ingestions: FetchedResults<Ingestion>
 
     @State private var isFirstAppear = true
-    @State private var selectedDay = Calendar.current.startOfDay(for: .now)
+    @State private var selectedDay: Date?
+    @AppStorage(JournalDay.startHourKey) private var dayStartHour = 0
+    @Environment(\.calendar) private var calendar
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .title2) private var monthHeaderAllowance: CGFloat = 104
 
@@ -18,7 +56,6 @@ struct JournalCalendarScreen: View {
     init(substanceName: String? = nil) {
         self.substanceName = substanceName
         _ingestions = FetchRequest(fetchRequest: PersistenceController.historyIngestionsRequest(for: substanceName))
-        self.calendar = Calendar.current
         self.monthsLayout = MonthsLayout.vertical
 
         let thirtyYears: TimeInterval = 30*12*30*24*60*60
@@ -26,19 +63,14 @@ struct JournalCalendarScreen: View {
         let halfYear: TimeInterval = 6*30*24*60*60
         let endDate = Date.now.addingTimeInterval(halfYear)
         visibleDateRange = startDate...endDate
-
-        monthDateFormatter = DateFormatter()
-        monthDateFormatter.calendar = calendar
-        monthDateFormatter.locale = calendar.locale
-        monthDateFormatter.dateFormat = DateFormatter.dateFormat(
-            fromTemplate: "MMMM yyyy",
-            options: 0,
-            locale: calendar.locale ?? Locale.current)
     }
 
     var body: some View {
         // Grouped once here instead of a fetch request per visible day cell
-        let ingestionsByDay = Dictionary(grouping: ingestions) { calendar.startOfDay(for: $0.timeUnwrapped) }
+        let ingestionsByDay = Dictionary(grouping: ingestions) { journalDay.label(for: $0.timeUnwrapped) }
+        let range = historyDateRange(days: ingestionsByDay.keys)
+        let today = journalDay.label(for: .now)
+        let day = min(max(selectedDay ?? today, range.lowerBound), range.upperBound)
         GeometryReader { geometry in
             let size = geometry.size
             let sideBySide = size.width >= 740
@@ -51,25 +83,29 @@ struct JournalCalendarScreen: View {
             let monthHeight = 6 * dayWidth * dayAspectRatio + 5 * 8 + monthHeaderAllowance
 
             layout {
-                calendarPanel(ingestionsByDay, dayMargin: dayMargin, dayAspectRatio: dayAspectRatio)
-                    .frame(
-                        width: calendarWidth,
-                        height: sideBySide ? nil : min(monthHeight, size.height * 0.6)
-                    )
+                calendarPanel(
+                    ingestionsByDay, range: range, activeDay: day, dayMargin: dayMargin, dayAspectRatio: dayAspectRatio
+                )
+                .frame(
+                    width: calendarWidth,
+                    height: sideBySide ? nil : min(monthHeight, size.height * 0.6)
+                )
                 Divider()
-                dayEntries(ingestionsByDay[selectedDay] ?? [])
+                dayEntries(ingestionsByDay[day] ?? [], on: day)
             }
         }
         .navigationTitle("Calendar")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Today") {
-                    selectedDay = calendar.startOfDay(for: .now)
-                    calendarViewProxy.scrollToDay(
-                        containing: selectedDay,
-                        scrollPosition: .centered,
-                        animated: true)
+                if range.contains(today) {
+                    Button("Today") {
+                        selectedDay = today
+                        calendarViewProxy.scrollToDay(
+                            containing: today,
+                            scrollPosition: .centered,
+                            animated: true)
+                    }
                 }
             }
         }
@@ -77,14 +113,16 @@ struct JournalCalendarScreen: View {
 
     private func calendarPanel(
         _ ingestionsByDay: [Date: [Ingestion]],
+        range: ClosedRange<Date>,
+        activeDay: Date,
         dayMargin: CGFloat,
         dayAspectRatio: CGFloat
     ) -> some View {
         CalendarViewRepresentable(
             calendar: calendar,
-            visibleDateRange: historyDateRange,
+            visibleDateRange: range,
             monthsLayout: monthsLayout,
-            dataDependency: (ingestions, selectedDay),
+            dataDependency: (ingestionsByDay, activeDay),
             proxy: calendarViewProxy
         )
         .interMonthSpacing(24)
@@ -93,7 +131,7 @@ struct JournalCalendarScreen: View {
         .dayAspectRatio(dayAspectRatio)
         .monthHeaders { month in
             if let date = calendar.date(from: month.components) {
-                Text(monthDateFormatter.string(from: date))
+                Text(date, format: .dateTime.month(.wide).year())
                     .font(.title2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
@@ -103,24 +141,27 @@ struct JournalCalendarScreen: View {
         .days { dayComponents in
             if let date = calendar.date(from: dayComponents.components) {
                 let day = calendar.startOfDay(for: date)
-                DayView(date: day, ingestions: ingestionsByDay[day] ?? [], isSelected: day == selectedDay) {
+                DayView(date: day, ingestions: ingestionsByDay[day] ?? [], isSelected: day == activeDay) {
                     selectedDay = day
                 }
             }
         }
         .task {
             guard isFirstAppear else { return }
-            if substanceName != nil, let latest = ingestions.first?.time {
-                selectedDay = calendar.startOfDay(for: latest)
+            let initialDay = if substanceName != nil {
+                ingestionsByDay.keys.max() ?? range.upperBound
+            } else {
+                journalDay.label(for: .now)
             }
+            selectedDay = min(max(initialDay, range.lowerBound), range.upperBound)
             await Task.yield()
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, let selectedDay else { return }
             calendarViewProxy.scrollToDay(containing: selectedDay, scrollPosition: .centered, animated: false)
             isFirstAppear = false
         }
     }
 
-    private func dayEntries(_ entries: [Ingestion]) -> some View {
+    private func dayEntries(_ entries: [Ingestion], on day: Date) -> some View {
         List {
             Section {
                 if entries.isEmpty {
@@ -130,7 +171,7 @@ struct JournalCalendarScreen: View {
                     JournalEntryLink(ingestion: ingestion, timeFormat: .dateTime.hour().minute())
                 }
             } header: {
-                Text(selectedDay, format: .dateTime.weekday(.wide).month().day().year())
+                Text(day, format: .dateTime.weekday(.wide).month().day().year())
             }
         }
         .listStyle(.insetGrouped)
@@ -138,20 +179,19 @@ struct JournalCalendarScreen: View {
 
     // MARK: Private
 
-    private let calendar: Calendar
     private let monthsLayout: MonthsLayout
     private let visibleDateRange: ClosedRange<Date>
 
-    private let monthDateFormatter: DateFormatter
-
     @StateObject private var calendarViewProxy = CalendarViewProxy()
 
-    private var historyDateRange: ClosedRange<Date> {
+    private var journalDay: JournalDay { JournalDay(startHour: dayStartHour, calendar: calendar) }
+
+    private func historyDateRange(days: Dictionary<Date, [Ingestion]>.Keys) -> ClosedRange<Date> {
         guard substanceName != nil,
-              let first = ingestions.last?.time, let last = ingestions.first?.time
-        else { return visibleDateRange }
-        let start = calendar.startOfDay(for: min(first, .now))
-        return start...max(last, Date.now)
+              let first = days.min(), let last = days.max()
+        else { return calendar.startOfDay(for: visibleDateRange.lowerBound)...calendar.startOfDay(for: visibleDateRange.upperBound) }
+        let today = journalDay.label(for: .now)
+        return min(first, today)...max(last, today)
     }
 }
 

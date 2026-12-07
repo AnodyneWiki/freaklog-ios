@@ -13,6 +13,8 @@ struct JournalSettingsScreen: View {
     @AppStorage(PersistenceController.isHidingSubstanceInfoInExperienceKey) var isHidingSubstanceInfoInExperience: Bool = false
     @AppStorage(PersistenceController.shouldAutomaticallyStartLiveActivityKey) var shouldAutomaticallyStartLiveActivity = true
     @AppStorage(AdministrationSiteNameStyle.preferenceKey) private var siteNameStyle = AdministrationSiteNameStyle.simple
+    @AppStorage(JournalDay.startHourKey) private var dayStartHour = 0
+    @AppStorage(JournalDay.oneExperiencePerDayKey) private var oneExperiencePerDay = false
 
     var body: some View {
         List {
@@ -41,6 +43,25 @@ struct JournalSettingsScreen: View {
                         Text(style.title).tag(style)
                     }
                 }
+            }
+
+            Section {
+                Picker("Day Starts At", selection: $dayStartHour) {
+                    Text("Midnight").tag(0)
+                    ForEach(1..<24, id: \.self) { hour in
+                        Text(
+                            Date(timeIntervalSinceReferenceDate: TimeInterval(hour) * 3_600),
+                            format: Date.FormatStyle(date: .omitted, time: .shortened, timeZone: .gmt)
+                        )
+                        .tag(hour)
+                    }
+                }
+                Toggle("One Experience per Day", isOn: $oneExperiencePerDay)
+                    .tint(.accentColor)
+            } header: {
+                Text("Journal Day")
+            } footer: {
+                Text("Calendar uses this time in your current time zone. Earlier entries count toward the previous day. When One Experience per Day is on, new entries automatically join that journal day’s experience.")
             }
 
             Section("Ingestion Overview") {

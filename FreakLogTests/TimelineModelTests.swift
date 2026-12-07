@@ -54,6 +54,81 @@ final class TimelineModelTests: XCTestCase {
         XCTAssertEqual(decoded.timelineModel.groupDrawables.count, 1)
     }
 
+    func testOvernightJournalDayBoundaryGroupsEarlyMorningWithPreviousDay() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let midnight = calendar.startOfDay(for: start)
+        let previous = try XCTUnwrap(calendar.date(byAdding: .day, value: -1, to: midnight))
+        let earlyMorning = midnight.addingTimeInterval(2 * 3_600)
+        let boundary = midnight.addingTimeInterval(4 * 3_600)
+        let journalDay = JournalDay(startHour: 4, calendar: calendar)
+        XCTAssertEqual(journalDay.label(for: earlyMorning), previous)
+        XCTAssertEqual(journalDay.label(for: boundary), midnight)
+    }
+
+    func testJournalDayBoundaryAdvancesAtFirstAvailableLocalTimeAcrossDST() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        let iso = ISO8601DateFormatter()
+        let beforeSpringBoundary = try XCTUnwrap(iso.date(from: "2026-03-08T06:59:59Z"))
+        let springBoundary = try XCTUnwrap(iso.date(from: "2026-03-08T07:00:00Z"))
+        let spring = JournalDay(startHour: 2, calendar: calendar)
+        XCTAssertEqual(spring.interval(of: .day, containing: beforeSpringBoundary)?.end, springBoundary)
+        XCTAssertEqual(spring.interval(of: .day, containing: springBoundary)?.start, springBoundary)
+
+        let firstFallBoundary = try XCTUnwrap(iso.date(from: "2026-11-01T05:00:00Z"))
+        let secondFallBoundary = try XCTUnwrap(iso.date(from: "2026-11-01T06:00:00Z"))
+        let fall = JournalDay(startHour: 1, calendar: calendar)
+        XCTAssertEqual(fall.interval(of: .day, containing: firstFallBoundary)?.start, firstFallBoundary)
+        XCTAssertEqual(fall.interval(of: .day, containing: secondFallBoundary)?.start, firstFallBoundary)
+        XCTAssertEqual(fall.interval(of: .day, containing: secondFallBoundary)?.duration, 25 * 3_600)
+    }
+
+    @MainActor
+    func testOneExperiencePerDayGroupsByJournalDayBoundary() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let context = PersistenceController(inMemory: true).viewContext
+        let midnight = calendar.startOfDay(for: start)
+        let morning = midnight.addingTimeInterval(5 * 3_600)
+        let lateNight = midnight.addingTimeInterval(26 * 3_600) // 02:00 next calendar day, still same journal day (starts 04:00)
+        let nextDay = midnight.addingTimeInterval(28 * 3_600) // 04:00 next calendar day = new journal day
+
+        let experience = Experience.create(at: morning, in: context)
+        let ingestion = Ingestion(context: context)
+        ingestion.time = morning
+        ingestion.experience = experience
+
+        // Same journal day (21 hours later): joins when One Experience per Day is ON, not when OFF.
+        XCTAssertEqual(
+            ExperienceLogic.closestExperience(
+                from: [experience], to: lateNight, oneExperiencePerDay: true, dayStartHour: 4, calendar: calendar
+            ),
+            experience
+        )
+        XCTAssertNil(
+            ExperienceLogic.closestExperience(
+                from: [experience], to: lateNight, oneExperiencePerDay: false, dayStartHour: 4, calendar: calendar
+            )
+        )
+
+        // Next journal day: starts a new experience when One Experience per Day is ON, even if last ingestion was 2 hours ago.
+        let lateIngestion = Ingestion(context: context)
+        lateIngestion.time = lateNight
+        lateIngestion.experience = experience
+        XCTAssertNil(
+            ExperienceLogic.closestExperience(
+                from: [experience], to: nextDay, oneExperiencePerDay: true, dayStartHour: 4, calendar: calendar
+            )
+        )
+        XCTAssertEqual(
+            ExperienceLogic.closestExperience(
+                from: [experience], to: nextDay, oneExperiencePerDay: false, dayStartHour: 4, calendar: calendar
+            ),
+            experience
+        )
+    }
+
     private func route(_ route: AdministrationRoute, delay: TimeInterval = 0, phaseSeconds: Double = 60, units: String = "mg") -> RouteMinInfo {
         let phase = DurationRange(min: phaseSeconds, max: phaseSeconds, units: .seconds)
         return RouteMinInfo(

@@ -48,6 +48,8 @@ struct JournalBackup: Codable {
     TimelineModel.combinesComparableRoutesKey,
     PersistenceController.fabButtonPositionKey,
     PersistenceController.dynamicExperienceRangeHoursKey,
+    JournalDay.startHourKey,
+    JournalDay.oneExperiencePerDayKey,
     PersistenceController.sendWebhooksEnabledKey,
     PersistenceController.webhookUsernameKey,
     PersistenceController.webhookTemplateKey,

@@ -1,24 +1,48 @@
 import SwiftUI
 
 struct ExperienceLogic {
-    static func closestExperience(from experiences: [Experience], to date: Date) -> Experience? {
-        closestExperience(from: experiences, to: date...date)
+    static func closestExperience(
+        from experiences: [Experience],
+        to date: Date,
+        oneExperiencePerDay: Bool = UserDefaults.standard.bool(forKey: JournalDay.oneExperiencePerDayKey),
+        dayStartHour: Int = UserDefaults.standard.integer(forKey: JournalDay.startHourKey),
+        calendar: Calendar = .current
+    ) -> Experience? {
+        closestExperience(
+            from: experiences,
+            to: date...date,
+            oneExperiencePerDay: oneExperiencePerDay,
+            dayStartHour: dayStartHour,
+            calendar: calendar
+        )
     }
 
     // Keep the usual logging windows, accounting for both recorded and draft ranges.
-    static func closestExperience(from experiences: [Experience], to dates: ClosedRange<Date>) -> Experience? {
+    static func closestExperience(
+        from experiences: [Experience],
+        to dates: ClosedRange<Date>,
+        oneExperiencePerDay: Bool = UserDefaults.standard.bool(forKey: JournalDay.oneExperiencePerDayKey),
+        dayStartHour: Int = UserDefaults.standard.integer(forKey: JournalDay.startHourKey),
+        calendar: Calendar = .current
+    ) -> Experience? {
         let fifteenHours: TimeInterval = 15 * 60 * 60
         let threeHours: TimeInterval = 3 * 60 * 60
+        let journalDay = oneExperiencePerDay ? JournalDay(startHour: dayStartHour, calendar: calendar) : nil
+        let targetDay = journalDay?.label(for: dates.lowerBound)
         var closest: (experience: Experience, gap: TimeInterval, startOffset: TimeInterval)?
         for experience in experiences {
             let start = experience.sortDateUnwrapped
             let end = experience.ingestionsSorted.compactMap { ingestion in
                 ingestion.time.map { max($0, ingestion.endTime ?? $0) }
             }.max() ?? start
-            let window = start.addingTimeInterval(-threeHours)...max(
-                start.addingTimeInterval(fifteenHours), end.addingTimeInterval(threeHours)
-            )
-            guard window.overlaps(dates) else { continue }
+            if let journalDay, let targetDay {
+                guard journalDay.label(for: start) == targetDay else { continue }
+            } else {
+                let window = start.addingTimeInterval(-threeHours)...max(
+                    start.addingTimeInterval(fifteenHours), end.addingTimeInterval(threeHours)
+                )
+                guard window.overlaps(dates) else { continue }
+            }
             let gap = max(start.timeIntervalSince(dates.upperBound), dates.lowerBound.timeIntervalSince(end), 0)
             let startOffset = abs(start.timeIntervalSince(dates.lowerBound))
             if let closest, (closest.gap, closest.startOffset) <= (gap, startOffset) { continue }
