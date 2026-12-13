@@ -66,6 +66,13 @@ struct ExperienceToolbarContent: View {
                 } label: {
                     Label("Edit Title", systemImage: "pencil")
                 }
+                if !experience.ingestionsSorted.isEmpty {
+                    Button {
+                        sheetToShow = .moveIngestions
+                    } label: {
+                        Label("Move Ingestions", systemImage: "arrow.right")
+                    }
+                }
                 Button(role: .destructive) {
                     isShowingDeleteConfirmation.toggle()
                 } label: {

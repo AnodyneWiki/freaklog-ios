@@ -135,6 +135,7 @@ struct ExperienceScreen: View {
     @AppStorage(PersistenceController.independentSubstanceHeightKey) var areSubstanceHeightsIndependent: Bool = true
     @AppStorage(TimelineModel.combinesComparableRoutesKey) private var combinesRoutes = false
     @State private var noteReminder: JournalReminderDraft?
+    @State private var pendingIngestionMove: IngestionMove.Receipt?
     @AppStorage(PersistenceController.isOpenLastExperienceSiriTipVisibleKey) private var isSiriTipVisible = false
     @AppStorage(PersistenceController.fabButtonPositionKey) var fabButtonPosition: FabButtonPosition = .right
     @AppStorage(PersistenceController.isAssistantEnabledKey) private var isAssistantEnabled = false
@@ -142,6 +143,7 @@ struct ExperienceScreen: View {
     @State private var isShowingDeleteError = false
     @Environment(\.dismiss) var dismiss
     @EnvironmentObject private var locationManager: LocationManager
+    @EnvironmentObject private var toastViewModel: ToastViewModel
 
     enum SheetOption: Identifiable, Hashable {
         case editTitle
@@ -153,6 +155,7 @@ struct ExperienceScreen: View {
         case reminder
         case editTimedNote(timedNote: TimedNote)
         case editIngestion(ingestion: Ingestion)
+        case moveIngestions
         // The assistant about this experience, asking the prompt right away if there is one
         case assistant(prompt: String?)
 
@@ -383,6 +386,8 @@ struct ExperienceScreen: View {
                         EditTimedNoteScreen(timedNote: timedNote, experience: experience)
                     case let .editIngestion(ingestion):
                         EditIngestionScreen(ingestion: ingestion)
+                    case .moveIngestions:
+                        MoveIngestionsScreen(source: experience) { pendingIngestionMove = $0 }
                     case let .assistant(prompt):
                         AssistantScreen(experience: experience, initialPrompt: prompt)
                     }
@@ -394,6 +399,9 @@ struct ExperienceScreen: View {
             }
         }
         .sheet(item: $noteReminder) { JournalReminderEditor(draft: $0) }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            moveUndoBar
+        }
         .alert("Couldn’t delete this experience", isPresented: $isShowingDeleteError) {
             Button("OK", role: .cancel) {}
         }
@@ -430,6 +438,41 @@ struct ExperienceScreen: View {
                 Text("This will also delete all of its ingestions.")
             }
         )
+    }
+
+    @ViewBuilder
+    private var moveUndoBar: some View {
+        if let pendingIngestionMove {
+            HStack {
+                Text("Ingestions Moved")
+                    .font(.subheadline.weight(.medium))
+                Spacer()
+                Button("Undo") { undo(pendingIngestionMove) }
+                    .buttonStyle(.bordered)
+                Button {
+                    self.pendingIngestionMove = nil
+                } label: {
+                    Label("Dismiss", systemImage: "xmark")
+                        .labelStyle(.iconOnly)
+                }
+                .frame(minWidth: 44, minHeight: 44)
+            }
+            .padding(.leading)
+            .padding(.trailing, 6)
+            .background(.regularMaterial)
+        }
+    }
+
+    private func undo(_ receipt: IngestionMove.Receipt) {
+        do {
+            let context = try PersistenceController.shared.journalEditContext()
+            let restored = try IngestionMove.undo(receipt, in: context)
+            IngestionSaving.didSave(restored, newIngestions: [])
+            pendingIngestionMove = nil
+            toastViewModel.showSuccessToast(message: String(localized: "Move Undone"))
+        } catch {
+            toastViewModel.showErrorToast(message: error.localizedDescription)
+        }
     }
 
     private var timeDisplayMenu: some View {
