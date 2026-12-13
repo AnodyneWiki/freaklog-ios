@@ -32,7 +32,7 @@ enum AssistantWebSearch {
       throw AssistantError("Use a nonempty web search query of up to 600 characters.")
     }
 
-    let events = AssistantHTTP.events(from: endpoint, headers: [:], body: requestBody(query: query))
+    let events = AssistantHTTP.events(from: endpoint, headers: [:], body: requestBody(query: query), isLookup: true)
     for try await event in events {
       let reply = try AssistantHTTP.json(of: event)
       if reply["id"]?.number == 1 {
