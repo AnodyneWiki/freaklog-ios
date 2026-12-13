@@ -18,7 +18,6 @@ struct EditIngestionScreen: View {
     @State private var selectedTimePickerOption = TimePickerOption.pointInTime
     @State private var siteSelection = AdministrationSiteSelection()
 
-    @State private var isShowingDeleteError = false
     @Environment(\.dismiss) var dismiss
     @EnvironmentObject private var locationManager: LocationManager
     @EnvironmentObject private var toastViewModel: ToastViewModel
@@ -74,7 +73,7 @@ struct EditIngestionScreen: View {
             consumerName: $consumerName,
             siteSelection: $siteSelection,
             save: save,
-            delete: delete,
+            onDeleted: { dismiss() },
             deleteWebhookMessage: WebhookManager.shared.deleteMessage,
             isHidden: $isHidden,
             selectedExperience: $selectedExperience,
@@ -104,9 +103,6 @@ struct EditIngestionScreen: View {
                 storedSite: ingestion.administrationSiteUnwrapped
             )
             setExperiencesBasedOnTime()
-        }
-        .alert("Couldn’t delete this ingestion", isPresented: $isShowingDeleteError) {
-            Button("OK", role: .cancel) {}
         }
         .onChange(of: time) { _ in
             setExperiencesBasedOnTime()
@@ -164,16 +160,6 @@ struct EditIngestionScreen: View {
             toastViewModel.showErrorToast(message: "Failed to save ingestion")
         }
     }
-
-    private func delete() {
-        Task {
-            if await IngestionDeletion.delete(ingestions: [ingestion]) {
-                dismiss()
-            } else {
-                isShowingDeleteError = true
-            }
-        }
-    }
 }
 
 // MARK: - EditIngestionContent
@@ -195,7 +181,7 @@ struct EditIngestionContent: View {
     @Binding var consumerName: String
     @Binding var siteSelection: AdministrationSiteSelection
     let save: () -> Void
-    let delete: () -> Void
+    let onDeleted: () -> Void
     let deleteWebhookMessage: (WebhookMessage) async -> Bool
     @Binding var isHidden: Bool
     @Binding var selectedExperience: Experience?
@@ -205,6 +191,7 @@ struct EditIngestionContent: View {
 
     @EnvironmentObject private var locationManager: LocationManager
     @Environment(\.dismiss) var dismiss
+    @State private var pendingDeletion: IngestionDeletion.Request?
 
     var body: some View {
         NavigationStack {
@@ -295,8 +282,10 @@ struct EditIngestionContent: View {
                     }) {
                         Label("Add ingestion at same time", systemImage: "plus")
                     }
-                    Button(action: delete) {
-                        Label("Delete ingestion", systemImage: "trash").foregroundColor(.red)
+                    Button(role: .destructive) {
+                        requestIngestionDeletion(ingestion, confirmation: $pendingDeletion, onDeleted: onDeleted)
+                    } label: {
+                        Label("Delete ingestion", systemImage: "trash")
                     }
                 }
                 if !ingestion.webhookMessagesSorted.isEmpty {
@@ -341,6 +330,7 @@ struct EditIngestionContent: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Edit Ingestion")
+            .confirmIngestionDeletion($pendingDeletion, onDeleted: onDeleted)
         }
     }
 
@@ -369,7 +359,7 @@ struct EditIngestionContent: View {
         consumerName: .constant("Marc"),
         siteSelection: .constant(AdministrationSiteSelection()),
         save: { },
-        delete: { },
+        onDeleted: { },
         deleteWebhookMessage: { _ in return true },
         isHidden: .constant(false),
         selectedExperience: .constant(nil),
@@ -397,7 +387,7 @@ struct EditIngestionContent: View {
         consumerName: .constant("Marc"),
         siteSelection: .constant(AdministrationSiteSelection()),
         save: { },
-        delete: { },
+        onDeleted: { },
         deleteWebhookMessage: { _ in return true },
         isHidden: .constant(false),
         selectedExperience: .constant(nil),

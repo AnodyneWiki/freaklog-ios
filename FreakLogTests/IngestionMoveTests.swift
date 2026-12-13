@@ -90,6 +90,31 @@ final class IngestionMoveTests: XCTestCase {
         XCTAssertEqual(check.experience?.objectID, target.objectID)
     }
 
+    @MainActor
+    func testDeletionRequestResolvesExactEntryAndRespectsConfirmationSetting() throws {
+        let store = PersistenceController(inMemory: true)
+        let context = store.viewContext
+        let experience = Experience.create(at: start, in: context)
+        let ingestion = addIngestion(at: start, to: experience, in: context)
+        ingestion.substanceName = "Caffeine"
+        ingestion.dose = 100
+        ingestion.units = "mg"
+        try PersistenceController.saveJournalChanges(in: context)
+
+        let request = IngestionDeletion.Request(ingestion)
+        XCTAssertEqual(request.name, "Caffeine")
+        XCTAssertEqual(request.amount, "100 mg")
+        XCTAssertTrue(request.requiresConfirmation(preferenceEnabled: true))
+        XCTAssertFalse(request.requiresConfirmation(preferenceEnabled: false))
+
+        let freshContext = try store.journalEditContext()
+        XCTAssertEqual(try request.resolve(in: freshContext).map(\.objectID), [ingestion.objectID])
+
+        context.delete(ingestion)
+        try PersistenceController.saveJournalChanges(in: context)
+        XCTAssertThrowsError(try request.resolve(in: store.journalEditContext()))
+    }
+
     private func addIngestion(at time: Date, to experience: Experience, in context: NSManagedObjectContext) -> Ingestion {
         let ingestion = Ingestion(context: context)
         ingestion.time = time

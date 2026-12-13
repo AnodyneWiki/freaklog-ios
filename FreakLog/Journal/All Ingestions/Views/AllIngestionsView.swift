@@ -16,6 +16,7 @@ struct AllIngestionsView: View {
     @AppStorage(PersistenceController.isShowingHeartRateOnTimelineKey) private var isShowingHeartRate = false
 
     @State private var sheetToShow: SheetOption?
+    @State private var pendingIngestionDeletion: IngestionDeletion.Request?
     @State private var heartRatePhase: HeartRatePhase = .idle
 
     var body: some View {
@@ -69,6 +70,7 @@ struct AllIngestionsView: View {
                 EditTimedNoteScreen(timedNote: timedNote, experience: experience)
             }
         }
+        .confirmIngestionDeletion($pendingIngestionDeletion)
         .onChange(of: searchText) { newValue in
             viewModel.searchText = newValue
         }
@@ -183,11 +185,12 @@ private extension AllIngestionsView {
             .listRowInsets(EdgeInsets())
             .listRowSeparator(.hidden)
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                Button(role: .destructive) {
+                Button {
                     delete(item)
                 } label: {
                     Label("Delete", systemImage: "trash")
                 }
+                .tint(.red)
             }
             .modifier(SubstanceInfoSwipeAction(substanceName: item.substanceName ?? ""))
         }
@@ -226,7 +229,7 @@ private extension AllIngestionsView {
             }
 
             Button(role: .destructive) {
-                viewModel.delete(ingestion)
+                requestIngestionDeletion(ingestion, confirmation: $pendingIngestionDeletion)
             } label: {
                 Label("Delete", systemImage: "trash")
             }
@@ -281,7 +284,7 @@ private extension AllIngestionsView {
 
     func delete(_ item: IngestionSection.Item) {
         switch item {
-        case .ingestion(let ingestion): viewModel.delete(ingestion)
+        case .ingestion(let ingestion): requestIngestionDeletion(ingestion, confirmation: $pendingIngestionDeletion)
         case .timedNote(let timedNote): viewModel.delete(timedNote)
         }
     }

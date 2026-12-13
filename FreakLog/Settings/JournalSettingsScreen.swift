@@ -15,6 +15,7 @@ struct JournalSettingsScreen: View {
     @AppStorage(AdministrationSiteNameStyle.preferenceKey) private var siteNameStyle = AdministrationSiteNameStyle.simple
     @AppStorage(JournalDay.startHourKey) private var dayStartHour = 0
     @AppStorage(JournalDay.oneExperiencePerDayKey) private var oneExperiencePerDay = false
+    @AppStorage(PersistenceController.confirmsIngestionDeletionKey) private var confirmsIngestionDeletion = true
 
     var body: some View {
         List {
@@ -36,6 +37,9 @@ struct JournalSettingsScreen: View {
                 }
 
                 Toggle("Tab Switcher", isOn: $isHidingJournalTabSwitcher.inverted)
+                    .tint(.accentColor)
+
+                Toggle("Confirm Ingestion Deletion", isOn: $confirmsIngestionDeletion)
                     .tint(.accentColor)
 
                 Picker("Site Names", selection: $siteNameStyle) {

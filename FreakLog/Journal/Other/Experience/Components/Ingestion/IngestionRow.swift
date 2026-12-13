@@ -139,6 +139,48 @@ struct SubstanceInfoSwipeAction: ViewModifier {
     }
 }
 
+extension View {
+    @MainActor
+    func requestIngestionDeletion(
+        _ ingestion: Ingestion,
+        confirmation: Binding<IngestionDeletion.Request?>,
+        onDeleted: @escaping () -> Void = {}
+    ) {
+        let request = IngestionDeletion.Request(ingestion)
+        let confirmsDeletion = UserDefaults.standard
+            .object(forKey: PersistenceController.confirmsIngestionDeletionKey) as? Bool ?? true
+        if request.requiresConfirmation(preferenceEnabled: confirmsDeletion) {
+            confirmation.wrappedValue = request
+        } else {
+            Task {
+                if await IngestionDeletion.delete(request) { onDeleted() }
+            }
+        }
+    }
+
+    func confirmIngestionDeletion(
+        _ request: Binding<IngestionDeletion.Request?>,
+        onDeleted: @escaping () -> Void = {}
+    ) -> some View {
+        confirmationDialog("Delete Ingestion?", isPresented: Binding(
+            get: { request.wrappedValue != nil },
+            set: { if !$0 { request.wrappedValue = nil } }
+        ), titleVisibility: .visible, presenting: request.wrappedValue) { deletion in
+            Button("Delete Entry", role: .destructive) {
+                Task {
+                    if await IngestionDeletion.delete(deletion) { onDeleted() }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { deletion in
+            let time = deletion.date?.formatted(date: .abbreviated, time: .standard)
+            let details = [deletion.name, deletion.amount, time]
+                .compactMap { $0 }.joined(separator: " · ")
+            Text(details)
+        }
+    }
+}
+
 #Preview {
     List {
         Section {
