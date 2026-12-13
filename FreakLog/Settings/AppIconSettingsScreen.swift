@@ -69,10 +69,30 @@ struct AppIconSettingsScreen: View {
     }
 }
 
-private enum AppIcon: CaseIterable {
+enum AppIcon: CaseIterable {
     case psychonautWiki
     case psyLog
     case anodyne
+
+    @MainActor
+    static var current: AppIcon {
+        let name = UIApplication.shared.alternateIconName
+        return allCases.first { $0.alternateName == name } ?? .psychonautWiki
+    }
+
+    static func eyeImageName(isOpen: Bool, icon: AppIcon) -> String {
+        switch (icon, isOpen) {
+        case (.psyLog, true): "PsyLog Eye Open"
+        case (.psyLog, false): "PsyLog Eye Closed"
+        case (_, true): "Eye Open"
+        case (_, false): "Eye Closed"
+        }
+    }
+
+    @MainActor
+    static func eyeImageName(isOpen: Bool) -> String {
+        eyeImageName(isOpen: isOpen, icon: current)
+    }
 
     var title: LocalizedStringKey {
         switch self {

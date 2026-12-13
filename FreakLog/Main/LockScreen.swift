@@ -12,7 +12,7 @@ struct LockScreen: View {
             GeometryReader { geometry in
                 ScrollView {
                     VStack(spacing: 20) {
-                        Image(decorative: "Eye Closed")
+                        Image(decorative: AppIcon.eyeImageName(isOpen: false))
                             .resizable()
                             .scaledToFit()
                             .frame(width: symbolSize, height: symbolSize)
@@ -41,7 +41,7 @@ struct LockScreen: View {
         } else {
             ZStack {
                 Rectangle().fill(.background)
-                Image(decorative: "Eye Closed")
+                Image(decorative: AppIcon.eyeImageName(isOpen: false))
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 150, height: 150, alignment: .center)

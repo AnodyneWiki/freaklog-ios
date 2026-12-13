@@ -6,7 +6,7 @@ struct WelcomeScreen: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var imageName: String {
-        isEyeOpen ? "Eye Open" : "Eye Closed"
+        AppIcon.eyeImageName(isOpen: isEyeOpen)
     }
 
     var body: some View {

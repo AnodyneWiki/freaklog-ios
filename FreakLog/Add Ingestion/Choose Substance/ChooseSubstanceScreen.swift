@@ -112,7 +112,7 @@ struct ChooseSubstanceContent: View {
         .toast(isPresenting: $isShowingOpenEyeToast, duration: 1) {
             AlertToast(
                 displayMode: .alert,
-                type: .image("Eye Open", .red))
+                type: .image(AppIcon.eyeImageName(isOpen: true), .red))
         }
     }
 

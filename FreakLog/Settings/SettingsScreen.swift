@@ -25,6 +25,7 @@ struct SettingsContent: View {
     let isFaceIDAvailable: Bool
     @ObservedObject var viewModel: SettingsScreen.ViewModel
     @EnvironmentObject private var toastViewModel: ToastViewModel
+    @State private var currentAppIcon = AppIcon.current
 
     var body: some View {
         List {
@@ -136,6 +137,9 @@ struct SettingsContent: View {
             eye
         }
         .navigationTitle("Settings")
+        .onAppear {
+            currentAppIcon = AppIcon.current
+        }
     }
 
     private var eye: some View {
@@ -152,7 +156,7 @@ struct SettingsContent: View {
     }
 
     private var imageName: String {
-        isEyeOpen ? "Eye Open" : "Eye Closed"
+        AppIcon.eyeImageName(isOpen: isEyeOpen, icon: currentAppIcon)
     }
 
     private func toggleEye() {
