@@ -8,14 +8,14 @@ struct LockScreen: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        GeometryReader { geometry in
-            ScrollView {
-                VStack(spacing: 20) {
-                    Image(decorative: "Eye Closed")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: symbolSize, height: symbolSize)
-                    if let unlock {
+        if let unlock {
+            GeometryReader { geometry in
+                ScrollView {
+                    VStack(spacing: 20) {
+                        Image(decorative: "Eye Closed")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: symbolSize, height: symbolSize)
                         Text("Journal Locked")
                             .font(.title2.bold())
                             .accessibilityAddTraits(.isHeader)
@@ -30,17 +30,24 @@ struct LockScreen: View {
                                 .buttonStyle(.borderedProminent)
                                 .controlSize(.large)
                         }
-                    } else {
-                        ProgressView("Opening Journal…")
                     }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 440)
+                    .padding(24)
+                    .frame(maxWidth: .infinity, minHeight: geometry.size.height)
                 }
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 440)
-                .padding(24)
-                .frame(maxWidth: .infinity, minHeight: geometry.size.height)
             }
+            .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+        } else {
+            ZStack {
+                Rectangle().fill(.background)
+                Image(decorative: "Eye Closed")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 150, height: 150, alignment: .center)
+            }
+            .ignoresSafeArea()
         }
-        .background(Color(uiColor: .systemBackground).ignoresSafeArea())
     }
 
     private var symbolSize: CGFloat { dynamicTypeSize.isAccessibilitySize ? 64 : 100 }

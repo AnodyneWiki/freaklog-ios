@@ -69,6 +69,7 @@
 		0DC49ACF2EFB58B6000A9A0D /* WebhookManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DC49ACD2EFB58B6000A9A0D /* WebhookManager.swift */; };
 		0DC49AD12EFB5C94000A9A0D /* WebhookArchiveScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DC49AD02EFB5C94000A9A0D /* WebhookArchiveScreen.swift */; };
 		441481BF2E6CCE0F0057B1F4 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 441481BE2E6CCE0D0057B1F4 /* AppDelegate.swift */; };
+		44D6AF5A2E6F576700CD2BC0 /* LaunchAnimationWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44D6AF592E6F576400CD2BC0 /* LaunchAnimationWrapper.swift */; };
 		44E43DFD2E6F9EEB008D7FDD /* AuthenticatorWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44E43DFC2E6F9EEB008D7FDD /* AuthenticatorWrapper.swift */; };
 		A10928722F1A8FFE0063B47E /* UnifiedTimelineDrawable.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10928712F1A8FFE0063B47E /* UnifiedTimelineDrawable.swift */; };
 		A10928732F1A8FFE0063B47E /* UnifiedTimelineDrawable.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10928712F1A8FFE0063B47E /* UnifiedTimelineDrawable.swift */; };
@@ -557,6 +558,7 @@
 		0DC49ACD2EFB58B6000A9A0D /* WebhookManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebhookManager.swift; sourceTree = "<group>"; };
 		0DC49AD02EFB5C94000A9A0D /* WebhookArchiveScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebhookArchiveScreen.swift; sourceTree = "<group>"; };
 		441481BE2E6CCE0D0057B1F4 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		44D6AF592E6F576400CD2BC0 /* LaunchAnimationWrapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAnimationWrapper.swift; sourceTree = "<group>"; };
 		44E43DFC2E6F9EEB008D7FDD /* AuthenticatorWrapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthenticatorWrapper.swift; sourceTree = "<group>"; };
 		A10928712F1A8FFE0063B47E /* UnifiedTimelineDrawable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnifiedTimelineDrawable.swift; sourceTree = "<group>"; };
 		A159D8F32FDAC57700E19083 /* CustomRoa-CoreDataHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CustomRoa-CoreDataHelpers.swift"; sourceTree = "<group>"; };
@@ -1527,6 +1529,7 @@
 				EAE48096297433D100B600EF /* LaunchScreen.storyboard */,
 				EA014FA327EA1AD300077FB2 /* ToastViewModel.swift */,
 				EA968AFC2962C9B000779DD9 /* ActivityManager.swift */,
+				44D6AF592E6F576400CD2BC0 /* LaunchAnimationWrapper.swift */,
 				44E43DFC2E6F9EEB008D7FDD /* AuthenticatorWrapper.swift */,
 			);
 			path = Main;
@@ -2551,6 +2554,7 @@
 				EACB0C222940888600C605E2 /* SearchSubstanceRow.swift in Sources */,
 				EA418A2F296C03AF00DEA663 /* ExperienceLocation-CoreDataHelpers.swift in Sources */,
 				EA48F8B029EBEE4B007DA8C5 /* DangerTriangles.swift in Sources */,
+				44D6AF5A2E6F576700CD2BC0 /* LaunchAnimationWrapper.swift in Sources */,
 				44E43DFD2E6F9EEB008D7FDD /* AuthenticatorWrapper.swift in Sources */,
 				EAE4722226CBA664009FB0EC /* ChooseSubstanceScreen.swift in Sources */,
 				EA22BC722CAFA7F700BE7D35 /* StandardDeviationConfidenceIntervalExplanation.swift in Sources */,
