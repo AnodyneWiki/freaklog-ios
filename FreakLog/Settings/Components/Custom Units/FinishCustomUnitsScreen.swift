@@ -170,6 +170,11 @@ struct FinishCustomUnitsScreen: View {
             }
         }
         .navigationTitle("Add Custom Unit")
+        .alert("Couldn’t Save Custom Unit", isPresented: $showsSaveError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your changes are still here. Try again.")
+        }
         .onAppear {
             focusedField = .name
             originalUnit = arguments.substance.customSubstanceUnits ?? roaDose?.units ?? "mg"
@@ -194,6 +199,7 @@ struct FinishCustomUnitsScreen: View {
     @State private var isEstimate = false
     @State private var estimatedDoseStandardDeviation: Double?
     @State private var note = ""
+    @State private var showsSaveError = false
 
     @FocusState private var focusedField: Field?
 
@@ -211,23 +217,29 @@ struct FinishCustomUnitsScreen: View {
 
 
     private func onDoneTap() {
-        let context = PersistenceController.shared.viewContext
-        let newCustomUnit = CustomUnit(context: context)
-        newCustomUnit.name = name
-        newCustomUnit.creationDate = Date()
-        newCustomUnit.administrationRoute = arguments.administrationRoute.rawValue
-        newCustomUnit.dose = dosePerUnit ?? 0
-        newCustomUnit.note = note
-        newCustomUnit.originalUnit = originalUnit
-        newCustomUnit.substanceName = arguments.substance.name
-        newCustomUnit.unit = unit
-        newCustomUnit.unitPlural = unitPlural
-        newCustomUnit.isEstimate = isEstimate
-        newCustomUnit.estimatedDoseStandardDeviation = estimatedDoseStandardDeviation ?? 0
-        newCustomUnit.isArchived = false
-        newCustomUnit.idForAndroid = Int32.random(in: Int32.min..<Int32.max)
-        try? context.save()
-        onAdded(newCustomUnit)
+        let persistence = PersistenceController.shared
+        do {
+            let context = try persistence.journalEditContext()
+            let newCustomUnit = CustomUnit(context: context)
+            newCustomUnit.name = name
+            newCustomUnit.creationDate = Date()
+            newCustomUnit.administrationRoute = arguments.administrationRoute.rawValue
+            newCustomUnit.dose = dosePerUnit ?? 0
+            newCustomUnit.note = note
+            newCustomUnit.originalUnit = originalUnit
+            newCustomUnit.substanceName = arguments.substance.name
+            newCustomUnit.unit = unit
+            newCustomUnit.unitPlural = unitPlural
+            newCustomUnit.isEstimate = isEstimate
+            newCustomUnit.estimatedDoseStandardDeviation = estimatedDoseStandardDeviation ?? 0
+            newCustomUnit.isArchived = false
+            newCustomUnit.idForAndroid = Int32.random(in: Int32.min..<Int32.max)
+            try PersistenceController.saveJournalChanges(in: context)
+            let savedUnit = try PersistenceController.journalObject(newCustomUnit, in: persistence.viewContext)
+            onAdded(savedUnit)
+        } catch {
+            showsSaveError = true
+        }
     }
 }
 
