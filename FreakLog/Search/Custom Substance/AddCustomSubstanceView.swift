@@ -96,7 +96,7 @@ struct AddCustomSubstanceView: View {
             .navigationTitle("Create Custom")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
+                    CancelButton {
                         dismiss()
                     }
                 }

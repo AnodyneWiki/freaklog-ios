@@ -55,7 +55,7 @@ struct ChooseDoseScreen: View {
   var body: some View {
     screen.toolbar {
       ToolbarItem(placement: .cancellationAction) {
-        Button("Cancel") {
+        CancelButton {
           dismiss()
         }
       }

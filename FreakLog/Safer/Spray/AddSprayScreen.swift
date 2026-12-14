@@ -48,10 +48,10 @@ struct AddSprayScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    CancelButton { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save)
+                    DoneButton(title: "Save", action: save)
                         .disabled(trimmedName.isEmpty || volume == nil || count == nil)
                 }
             }

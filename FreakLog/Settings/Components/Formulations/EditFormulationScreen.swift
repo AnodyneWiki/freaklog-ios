@@ -27,7 +27,7 @@ struct EditFormulationScreen: View {
         .navigationTitle(formulation == nil ? "Add Formulation" : "Edit Formulation")
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
-            Button("Cancel") {
+            CancelButton {
               dismiss()
             }
           }
@@ -68,7 +68,7 @@ struct EditFormulationScreen: View {
         SubstancePickerList { $0 }
           .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-              Button("Cancel") {
+              CancelButton {
                 isAddingComponent = false
               }
             }
@@ -89,7 +89,7 @@ struct EditFormulationScreen: View {
         }
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
-            Button("Cancel") { isAddingSavedProduct = false }
+            CancelButton { isAddingSavedProduct = false }
           }
         }
       }

@@ -49,7 +49,7 @@ struct EditTitleScreenContent: View {
             .navigationTitle("Edit Title")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
+                    CancelButton {
                         dismiss()
                     }
                 }

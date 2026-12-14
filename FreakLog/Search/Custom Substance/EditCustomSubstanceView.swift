@@ -107,10 +107,10 @@ struct EditCustomSubstanceView: View {
     .toolbar {
       if hasChanges {
         ToolbarItem(placement: .cancellationAction) {
-          Button("Cancel") { dismiss() }
+          CancelButton { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Save") { save() }
+          DoneButton(title: "Save") { save() }
             .disabled(units.isEmpty)
         }
       }

@@ -118,8 +118,8 @@ struct UnifiedSearchFilterScreen: View {
             .navigationTitle("Search Filters")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                ToolbarItem(placement: .closeAction) {
+                    CloseButton { dismiss() }
                 }
             }
         }

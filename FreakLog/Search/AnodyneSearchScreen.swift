@@ -173,9 +173,9 @@ private struct AnodyneClassFilters: View {
       .navigationTitle("Substance Classes")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+        ToolbarItem(placement: .cancellationAction) { CancelButton { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Done") {
+          DoneButton {
             selection = draft
             dismiss()
           }

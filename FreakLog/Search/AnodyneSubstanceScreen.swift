@@ -182,7 +182,7 @@ private struct AddAnodyneSubstanceSheet: View {
       .navigationTitle("Add Custom Substance")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("Cancel") { dismiss() }
+          CancelButton { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
           Button("Add", action: add)

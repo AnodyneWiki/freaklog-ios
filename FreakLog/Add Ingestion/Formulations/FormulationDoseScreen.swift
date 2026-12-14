@@ -68,7 +68,7 @@ struct FormulationDoseScreen: View {
     .navigationTitle(values.name)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
-        Button("Cancel", action: dismiss)
+        CancelButton(action: dismiss)
       }
       ToolbarItem(placement: .primaryAction) {
         NavigationLink(value: FinishFormulationArguments(ingestions: arguments)) {

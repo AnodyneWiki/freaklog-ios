@@ -141,7 +141,7 @@ struct AssistantProviderScreen: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .confirmationAction) {
-        Button("Save", action: save)
+        DoneButton(title: "Save", action: save)
           .disabled(problem != nil)
       }
     }

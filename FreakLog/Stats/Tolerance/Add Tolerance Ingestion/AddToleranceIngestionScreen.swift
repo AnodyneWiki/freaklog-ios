@@ -29,7 +29,7 @@ struct AddToleranceIngestionScreen: View {
             .listStyle(.plain)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
+                    CancelButton {
                         dismiss()
                     }
                 }

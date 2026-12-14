@@ -182,7 +182,7 @@ struct FinishCustomUnitsScreen: View {
         .scrollDismissesKeyboard(.interactively)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel", action: cancel)
+                CancelButton(action: cancel)
             }
             ToolbarItem(placement: .primaryAction) {
                 DoneButton(action: onDoneTap)

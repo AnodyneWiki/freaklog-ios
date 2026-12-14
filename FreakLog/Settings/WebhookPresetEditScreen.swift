@@ -76,7 +76,7 @@ struct EditWebhookPresetScreen: View {
         .navigationTitle(isNewPreset ? "New Webhook" : (presetName.isEmpty ? "New Webhook" : presetName))
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") {
+                CancelButton {
                     if isNewPreset {
                         onCancelNew?()
                     } else {
@@ -85,7 +85,7 @@ struct EditWebhookPresetScreen: View {
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done") {
+                DoneButton {
                     saveAndDismiss()
                 }
                 .disabled(presetName.isEmpty || presetURL.isEmpty)

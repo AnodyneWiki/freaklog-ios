@@ -80,7 +80,7 @@ private struct EditCompanionColorScreen: View {
         ColorPickerScreen(selectedColor: $color, usedColors: usedColors, hidesTimeline: $hidesTimeline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
+                    CancelButton {
                         dismiss()
                     }
                 }

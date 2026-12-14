@@ -47,7 +47,7 @@ struct EditNotesContent: View {
             .navigationTitle("Edit Notes")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
+                    CancelButton {
                         dismiss()
                     }
                 }

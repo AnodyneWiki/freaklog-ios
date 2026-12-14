@@ -34,7 +34,7 @@ struct AddTimedNoteScreen: View {
             .navigationTitle("Add Timed Note")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
+                    CancelButton {
                         dismiss()
                     }
                 }

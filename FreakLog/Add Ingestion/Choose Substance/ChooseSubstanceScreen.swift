@@ -47,7 +47,7 @@ struct ChooseSubstanceContent: View {
         NavigationStack(path: $navPath) {
             screen.toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
+                    CancelButton {
                         dismiss()
                     }
                 }

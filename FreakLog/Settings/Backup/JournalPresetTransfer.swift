@@ -649,7 +649,7 @@ private struct JournalPresetImportReview: View {
             .navigationTitle("Review Preset")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { CancelButton { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Import", action: save)
                         .disabled(!isLoaded || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -776,7 +776,7 @@ private struct PalettePresetImportReview: View {
             .navigationTitle("Review Palette")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { CancelButton { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Import", action: save)
                         .disabled(!rows.contains {

@@ -50,12 +50,12 @@ struct EditCustomUnitsScreen: View {
         }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") {
+                CancelButton {
                     dismiss()
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") {
+                DoneButton(title: "Save") {
                     save()
                 }
             }

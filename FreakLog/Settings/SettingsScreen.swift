@@ -364,8 +364,8 @@ private struct JournalImportDetails: View {
                     .navigationTitle("Backup Verified")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { dismiss() }
+                        ToolbarItem(placement: .closeAction) {
+                            CloseButton { dismiss() }
                         }
                     }
                 }
@@ -391,7 +391,7 @@ private struct JournalImportDetails: View {
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel") { dismiss() }.disabled(viewModel.isPreparingImport)
+                            CancelButton { dismiss() }.disabled(viewModel.isPreparingImport)
                         }
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Open", action: unlock)
@@ -497,7 +497,7 @@ private struct JournalImportReview: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }.disabled(viewModel.isApplyingImport)
+                    CancelButton { dismiss() }.disabled(viewModel.isApplyingImport)
                 }
             }
             .confirmationDialog("Replace Journal?", isPresented: $isConfirmingReplacement, titleVisibility: .visible) {
@@ -659,7 +659,7 @@ private struct JournalExportReview: View {
                 if isProtecting {
                     ProgressView().accessibilityLabel("Protecting Backup")
                 } else {
-                    Button("Save", action: save)
+                    DoneButton(title: "Save", action: save)
                         .disabled(prepared == nil || (requiresPassphrase && !passphraseIsValid))
                 }
             }

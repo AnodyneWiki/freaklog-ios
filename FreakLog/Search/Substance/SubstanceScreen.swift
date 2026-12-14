@@ -204,7 +204,7 @@ struct SubstanceCustomizeSheet: View {
       .navigationTitle(substance.displayName)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("Done") { dismiss() }
+          CloseButton { dismiss() }
         }
       }
       .onAppear {

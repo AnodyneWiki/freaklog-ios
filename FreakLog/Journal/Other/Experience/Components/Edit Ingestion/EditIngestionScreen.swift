@@ -318,14 +318,10 @@ struct EditIngestionContent: View {
             }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(action: save, label: {
-                        Text("Save")
-                    })
+                    DoneButton(title: "Save", action: save)
                 }
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(action: {dismiss()}, label: {
-                        Text("Cancel")
-                    })
+                    CancelButton { dismiss() }
                 }
             }
             .scrollDismissesKeyboard(.interactively)

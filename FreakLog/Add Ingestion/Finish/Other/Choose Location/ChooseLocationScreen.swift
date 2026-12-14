@@ -16,7 +16,7 @@ struct ChooseLocationScreen: View {
         NavigationStack {
             screen.toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
+                    CancelButton {
                         dismiss()
                     }
                 }

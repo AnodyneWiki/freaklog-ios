@@ -79,7 +79,7 @@ private struct HiddenTimelineItemsScreen: View {
         .navigationTitle("Hidden Items")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            ToolbarItem(placement: .closeAction) { CloseButton { dismiss() } }
         }
         .alert("Couldn’t Update the Timeline", isPresented: $showsSaveError) {
             Button("OK", role: .cancel) {}

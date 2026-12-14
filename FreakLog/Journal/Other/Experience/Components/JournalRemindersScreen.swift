@@ -208,13 +208,13 @@ struct JournalReminderEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }.disabled(isSaving)
+                    CancelButton { dismiss() }.disabled(isSaving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     if isSaving {
                         ProgressView().accessibilityLabel("Saving Reminder")
                     } else {
-                        Button("Save") { Task { await save() } }
+                        DoneButton(title: "Save") { Task { await save() } }
                     }
                 }
             }
