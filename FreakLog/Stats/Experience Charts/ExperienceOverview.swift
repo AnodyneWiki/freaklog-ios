@@ -53,13 +53,13 @@ struct ExperienceOverview: View {
         VStack(alignment: .leading) {
             // The span of both halves, once
             HStack(alignment: .firstTextBaseline) {
-                Text("Total Experiences")
+                Text("Experiences")
                 Spacer()
                 Text("Last 12 Months")
             }
             .font(.callout)
             .foregroundStyle(.secondary)
-            Text("\(journal.count(.experiences, in: interval), format: .number) Experiences")
+            Text(journal.count(.experiences, in: interval), format: .number)
                 .font(.title2.bold())
             ExperienceOverviewChart(
                 bars: journal.bars(.experiences, in: interval, per: .month),
