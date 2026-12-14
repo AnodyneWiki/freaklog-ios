@@ -194,11 +194,11 @@
 		EA41C623295C2BE7000DA021 /* JournalFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA41C622295C2BE7000DA021 /* JournalFile.swift */; };
 		EA41C625295EAFD8000DA021 /* Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA41C624295EAFD8000DA021 /* Data.swift */; };
 		EA41C627295EB65C000DA021 /* SubstanceOverview.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA41C626295EB65C000DA021 /* SubstanceOverview.swift */; };
-		EA41C629295EB6E2000DA021 /* SubstanceDetailsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA41C628295EB6E2000DA021 /* SubstanceDetailsScreen.swift */; };
+		EA41C629295EB6E2000DA021 /* StatsSubstanceRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA41C628295EB6E2000DA021 /* StatsSubstanceRow.swift */; };
 		EA41C62B295EB79A000DA021 /* ExperienceOverview.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA41C62A295EB79A000DA021 /* ExperienceOverview.swift */; };
-		EA41C62D295EB7C2000DA021 /* ExperienceDetailsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA41C62C295EB7C2000DA021 /* ExperienceDetailsScreen.swift */; };
+		EA41C62D295EB7C2000DA021 /* StatisticsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA41C62C295EB7C2000DA021 /* StatisticsScreen.swift */; };
 		EA41C62F295EB86C000DA021 /* TimeRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA41C62E295EB86C000DA021 /* TimeRange.swift */; };
-		EA41C634295F895C000DA021 /* ExperienceChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA41C633295F895C000DA021 /* ExperienceChart.swift */; };
+		EA41C634295F895C000DA021 /* StatsChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA41C633295F895C000DA021 /* StatsChart.swift */; };
 		EA460D1F2762CA8B002EF80B /* FAQView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA460D1E2762CA8B002EF80B /* FAQView.swift */; };
 		EA460D2427637964002EF80B /* QuestionAndAnswer.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA460D2327637964002EF80B /* QuestionAndAnswer.swift */; };
 		EA4793582B48122C00685EAA /* CustomUnitDosePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA4793572B48122C00685EAA /* CustomUnitDosePicker.swift */; };
@@ -660,11 +660,11 @@
 		EA41C622295C2BE7000DA021 /* JournalFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalFile.swift; sourceTree = "<group>"; };
 		EA41C624295EAFD8000DA021 /* Data.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Data.swift; sourceTree = "<group>"; };
 		EA41C626295EB65C000DA021 /* SubstanceOverview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubstanceOverview.swift; sourceTree = "<group>"; };
-		EA41C628295EB6E2000DA021 /* SubstanceDetailsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubstanceDetailsScreen.swift; sourceTree = "<group>"; };
+		EA41C628295EB6E2000DA021 /* StatsSubstanceRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsSubstanceRow.swift; sourceTree = "<group>"; };
 		EA41C62A295EB79A000DA021 /* ExperienceOverview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperienceOverview.swift; sourceTree = "<group>"; };
-		EA41C62C295EB7C2000DA021 /* ExperienceDetailsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperienceDetailsScreen.swift; sourceTree = "<group>"; };
+		EA41C62C295EB7C2000DA021 /* StatisticsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatisticsScreen.swift; sourceTree = "<group>"; };
 		EA41C62E295EB86C000DA021 /* TimeRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeRange.swift; sourceTree = "<group>"; };
-		EA41C633295F895C000DA021 /* ExperienceChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperienceChart.swift; sourceTree = "<group>"; };
+		EA41C633295F895C000DA021 /* StatsChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsChart.swift; sourceTree = "<group>"; };
 		EA460D1E2762CA8B002EF80B /* FAQView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FAQView.swift; sourceTree = "<group>"; };
 		EA460D2327637964002EF80B /* QuestionAndAnswer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuestionAndAnswer.swift; sourceTree = "<group>"; };
 		EA4793572B48122C00685EAA /* CustomUnitDosePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomUnitDosePicker.swift; sourceTree = "<group>"; };
@@ -1230,7 +1230,7 @@
 			isa = PBXGroup;
 			children = (
 				EA41C626295EB65C000DA021 /* SubstanceOverview.swift */,
-				EA41C628295EB6E2000DA021 /* SubstanceDetailsScreen.swift */,
+				EA41C628295EB6E2000DA021 /* StatsSubstanceRow.swift */,
 				EAEA92222B4E780200F3049D /* Inflection.swift */,
 				EACF43992BA23FFC008D1897 /* Dosage Charts */,
 			);
@@ -1264,8 +1264,8 @@
 			isa = PBXGroup;
 			children = (
 				EA41C62A295EB79A000DA021 /* ExperienceOverview.swift */,
-				EA41C62C295EB7C2000DA021 /* ExperienceDetailsScreen.swift */,
-				EA41C633295F895C000DA021 /* ExperienceChart.swift */,
+				EA41C62C295EB7C2000DA021 /* StatisticsScreen.swift */,
+				EA41C633295F895C000DA021 /* StatsChart.swift */,
 			);
 			path = "Experience Charts";
 			sourceTree = "<group>";
@@ -2358,7 +2358,7 @@
 				EACF439B2BA24026008D1897 /* DosageStatScreen.swift in Sources */,
 				EA085DE429616E45001638AC /* TimelineWidgetAttributes.swift in Sources */,
 				EAC39DC2297881E90012823D /* EditColorsScreen.swift in Sources */,
-				EA41C634295F895C000DA021 /* ExperienceChart.swift in Sources */,
+				EA41C634295F895C000DA021 /* StatsChart.swift in Sources */,
 				EAC23794276750C500109622 /* Global Functions.swift in Sources */,
 				EAA9C3902A548B9600869E5A /* SubstanceAndDay.swift in Sources */,
 				EA2D19692B11E85300B270A2 /* ChooseOtherRouteScreen.swift in Sources */,
@@ -2467,7 +2467,7 @@
 				A159D9272FDAC71900E19083 /* CustomRoaCodable.swift in Sources */,
 				EAF76CA427D8F72700945587 /* ExperiencesList.swift in Sources */,
 				EAA9C37D2A51F85500869E5A /* ToleranceChartPreviewDataProvider.swift in Sources */,
-				EA41C629295EB6E2000DA021 /* SubstanceDetailsScreen.swift in Sources */,
+				EA41C629295EB6E2000DA021 /* StatsSubstanceRow.swift in Sources */,
 				EA4B8A212A9B3EBC009918DE /* TimedNoteDrawable.swift in Sources */,
 				EAA9C3702A5067A200869E5A /* ToleranceWindow.swift in Sources */,
 				EA2D19652B11D3BA00B270A2 /* SubstanceIngestionGroup.swift in Sources */,
@@ -2479,7 +2479,7 @@
 				EA4B8A2F2AA6E231009918DE /* TimedNoteCodable.swift in Sources */,
 				EA48F88829DD4FD6007DA8C5 /* ExperienceCodable.swift in Sources */,
 				EACB0C19293F9BCE00C605E2 /* SubstanceFile.swift in Sources */,
-				EA41C62D295EB7C2000DA021 /* ExperienceDetailsScreen.swift in Sources */,
+				EA41C62D295EB7C2000DA021 /* StatisticsScreen.swift in Sources */,
 				EA4B8A272A9DCE63009918DE /* EditConsumerScreen.swift in Sources */,
 				EA60483B2A188FDB005C6A4B /* WeightUnit.swift in Sources */,
 				EA418A2B2969C36100DEA663 /* ChooseLocationScreen.swift in Sources */,

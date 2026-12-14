@@ -63,10 +63,8 @@ func getScreen(from destination: GlobalNavigationDestination) -> some View {
             ToleranceChartExplanationScreen()
         case .toleranceChart:
             ToleranceChartScreen()
-        case let .experienceDetails(experienceData, ingestionData):
-            ExperienceDetailsScreen(experienceData: experienceData, ingestionData: ingestionData)
-        case let .substanceDetails(substanceData):
-            SubstanceDetailsScreen(substanceData: substanceData)
+        case .statistics:
+            StatisticsScreen()
         case .saferRoutes:
             SaferRoutesScreen()
         case .tools:

@@ -32,8 +32,7 @@ enum GlobalNavigationDestination: Hashable {
     // stats tab mainly
     case toleranceChart
     case toleranceChartExplanation
-    case experienceDetails(experienceData: ExperienceData, ingestionData: ExperienceData)
-    case substanceDetails(substanceData: SubstanceData)
+    case statistics
     case dosageStat(substanceName: String)
 
     // tools tab

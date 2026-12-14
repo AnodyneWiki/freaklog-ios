@@ -12,9 +12,7 @@ struct StatsScreen: View {
     @FetchRequest(fetchRequest: PersistenceController.substanceCompanionsRequest())
     var substanceCompanions: FetchedResults<SubstanceCompanion>
 
-    @State private var experienceData: ExperienceData?
-    @State private var ingestionData: ExperienceData?
-    @State private var substanceData: SubstanceData?
+    @State private var journal: StatsJournal?
     @State private var toleranceWindows: [ToleranceWindow] = []
     @State private var substancesInIngestionsButNotToleranceChart: [String] = []
 
@@ -22,11 +20,9 @@ struct StatsScreen: View {
 
     var body: some View {
         Group {
-            if let experienceData, let ingestionData, let substanceData {
+            if let journal {
                 StatsScreenContent(
-                    experienceData: experienceData,
-                    ingestionData: ingestionData,
-                    substanceData: substanceData,
+                    journal: journal,
                     toleranceWindows: toleranceWindows,
                     substancesInIngestionsButNotChart: substancesInIngestionsButNotToleranceChart,
                     isEyeOpen: isEyeOpen
@@ -42,31 +38,7 @@ struct StatsScreen: View {
     }
 
     private func calculateStats() {
-        // Chart color lookups happen per mark, so resolve colors once instead of fetching per call.
-        // Charts plot and label the names as shown, so colors are keyed by display name.
-        let colors = Dictionary(
-            substanceCompanions.map {
-                (PersistenceController.shared.displayName(for: $0.substanceNameUnwrapped), $0.color.swiftUIColor)
-            },
-            uniquingKeysWith: { first, _ in first }
-        )
-        let ingestionEntries = ingestions.map { ingestion in
-            WeightedSubstanceDate(substanceName: ingestion.substanceNameUnwrapped, date: ingestion.timeUnwrapped, weight: 1)
-        }
-        // One entry per distinct substance in an experience, weighted so each experience adds up to 1
-        let experienceEntries = experiences.flatMap { experience in
-            let date = experience.sortDateUnwrapped
-            let names = experience.myIngestionsSorted.map(\.substanceNameUnwrapped).uniqued()
-            return names.map { WeightedSubstanceDate(substanceName: $0, date: date, weight: 1 / Double(names.count)) }
-        }
-        ingestionData = Self.experienceData(from: ingestionEntries, colors: colors)
-        experienceData = Self.experienceData(from: experienceEntries, colors: colors)
-        substanceData = SubstanceData(
-            last30Days: Self.substanceCounts(of: experienceEntries, where: Self.isWithinLast30Days),
-            last12Months: Self.substanceCounts(of: experienceEntries, where: Self.isWithinLast12Months),
-            years: Self.substanceCounts(of: experienceEntries, where: { _ in true }),
-            colors: colors
-        )
+        journal = StatsJournal(experiences: experiences, ingestions: ingestions, companions: substanceCompanions)
         let ingestionsLast90Days = ingestions.prefix { ing in
             Calendar.current.numberOfDaysBetween(ing.timeUnwrapped, and: Date()) <= 90
         }
@@ -76,58 +48,6 @@ struct StatsScreen: View {
         let chartData = ExperienceLogic.chartData(for: Array(substanceDays), substanceCompanions: Array(substanceCompanions))
         toleranceWindows = chartData.toleranceWindows
         substancesInIngestionsButNotToleranceChart = chartData.namesOfSubstancesWithMissingTolerance
-    }
-
-    private struct WeightedSubstanceDate {
-        let substanceName: String
-        let date: Date
-        let weight: Double
-    }
-
-    private struct PeriodKey: Hashable {
-        let substanceName: String
-        let period: DateComponents
-    }
-
-    private static func isWithinLast30Days(_ date: Date) -> Bool {
-        Calendar.current.numberOfDaysBetween(date, and: Date()) <= 30
-    }
-
-    private static func isWithinLast12Months(_ date: Date) -> Bool {
-        Calendar.current.numberOfMonthsBetween(date, and: Date()) <= 12
-    }
-
-    private static func experienceData(from entries: [WeightedSubstanceDate], colors: [String: Color]) -> ExperienceData {
-        ExperienceData(
-            last30Days: counts(of: entries, in: .last30Days, where: isWithinLast30Days),
-            last12Months: counts(of: entries, in: .last12Months, where: isWithinLast12Months),
-            years: counts(of: entries, in: .years, where: { _ in true }),
-            colors: colors
-        )
-    }
-
-    // Sums entry weights per substance and calendar period. These counts are only shown, so they use display names.
-    private static func counts(
-        of entries: [WeightedSubstanceDate],
-        in timeRange: TimeRange,
-        where isIncluded: (Date) -> Bool
-    ) -> [SubstancePeriodCount] {
-        let calendar = Calendar.current
-        return Dictionary(grouping: entries.filter { isIncluded($0.date) }) { entry in
-            let period = calendar.dateComponents(timeRange.periodComponents, from: entry.date)
-            return PeriodKey(substanceName: PersistenceController.shared.displayName(for: entry.substanceName), period: period)
-        }.compactMap { key, group in
-            guard let first = group.first else { return nil }
-            let count = group.map(\.weight).reduce(0, +)
-            return SubstancePeriodCount(date: first.date, substanceName: key.substanceName, experienceCount: count)
-        }
-    }
-
-    // Number of experiences each substance was part of, most first
-    private static func substanceCounts(of experienceEntries: [WeightedSubstanceDate], where isIncluded: (Date) -> Bool) -> [SubstanceCount] {
-        Dictionary(grouping: experienceEntries.filter { isIncluded($0.date) }, by: \.substanceName)
-            .map { SubstanceCount(substanceName: $0.key, experienceCount: $0.value.count) }
-            .sorted { $0.experienceCount > $1.experienceCount }
     }
 }
 
@@ -139,20 +59,11 @@ extension Calendar {
         let numberOfDays = dateComponents([.day], from: fromDate, to: toDate)
         return numberOfDays.day!
     }
-
-    func numberOfMonthsBetween(_ from: Date, and to: Date) -> Int {
-        let fromDate = startOfDay(for: from)
-        let toDate = startOfDay(for: to)
-        let numberOfMonths = dateComponents([.month], from: fromDate, to: toDate)
-        return numberOfMonths.month!
-    }
     // swiftlint:enable identifier_name
 }
 
 struct StatsScreenContent: View {
-    let experienceData: ExperienceData
-    let ingestionData: ExperienceData
-    let substanceData: SubstanceData
+    let journal: StatsJournal
     let toleranceWindows: [ToleranceWindow]
     let substancesInIngestionsButNotChart: [String]
     let isEyeOpen: Bool
@@ -170,19 +81,15 @@ struct StatsScreenContent: View {
                     }
                 }
             }
+            // Both open the statistics, which hold the chart and the ranking
             Section {
-                NavigationLink(
-                    value: GlobalNavigationDestination.experienceDetails(
-                        experienceData: experienceData,
-                        ingestionData: ingestionData
-                    )
-                ) {
-                    ExperienceOverview(experienceData: experienceData)
+                NavigationLink(value: GlobalNavigationDestination.statistics) {
+                    ExperienceOverview(journal: journal)
                 }
             }
             Section {
-                NavigationLink(value: GlobalNavigationDestination.substanceDetails(substanceData: substanceData)) {
-                    SubstanceOverview(substanceData: substanceData)
+                NavigationLink(value: GlobalNavigationDestination.statistics) {
+                    SubstanceOverview(journal: journal)
                 }
             }
         }.navigationTitle("Your Stats")
@@ -192,9 +99,7 @@ struct StatsScreenContent: View {
 #Preview {
     NavigationStack {
         StatsScreenContent(
-            experienceData: .mock1,
-            ingestionData: .mock1,
-            substanceData: .mock1,
+            journal: .mock,
             toleranceWindows: ToleranceChartPreviewDataProvider.mock1,
             substancesInIngestionsButNotChart: ["2C-B", "DMT"],
             isEyeOpen: true

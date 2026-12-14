@@ -2,18 +2,19 @@ import Charts
 import SwiftUI
 
 struct SubstanceOverviewChart: View {
-    let substanceData: SubstanceData
+    let totals: [StatsJournal.Total]
+    let colorMapping: (String) -> Color
 
     var body: some View {
-        Chart(substanceData.last12Months) { element in
+        Chart(totals) { total in
             BarMark(
-                x: .value("Experiences", element.experienceCount),
-                y: .value("Substance", element.displayName)
+                x: .value("Experiences", total.value),
+                y: .value("Substance", total.name)
             )
-            .foregroundStyle(by: .value("Substance", element.displayName))
-            .opacity(element.substanceName == substanceData.last12Months.first?.substanceName ? 1 : 0.5)
+            .foregroundStyle(by: .value("Substance", total.name))
+            .opacity(total.id == totals.first?.id ? 1 : 0.5)
         }
-        .chartForegroundStyleScale(mapping: substanceData.color(for:))
+        .chartForegroundStyleScale(mapping: colorMapping)
         .chartLegend(.hidden)
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
@@ -21,35 +22,22 @@ struct SubstanceOverviewChart: View {
 }
 
 struct SubstanceOverview: View {
-    let substanceData: SubstanceData
+    let journal: StatsJournal
 
     var body: some View {
+        let totals = journal.totals(.experiences, in: TimeRange.last12Months.interval(earliest: journal.earliestDate))
         VStack(alignment: .leading) {
             Text("Most Experiences Last 12 Months")
                 .foregroundStyle(.secondary)
-            if let mostUsedName = substanceData.last12Months.first?.displayName {
-                Text(mostUsedName)
-                    .font(.title2.bold())
-            } else {
-                Text("None")
-                    .font(.title2.bold())
-            }
-            SubstanceOverviewChart(substanceData: substanceData)
-                .frame(height: chartHeight)
-        }
-    }
-
-    var chartHeight: CGFloat {
-        let numberOfRows = substanceData.last12Months.count
-        if numberOfRows < 5 {
-            return CGFloat(numberOfRows * 20)
-        } else {
-            return 100
+            Text(totals.first?.name ?? "None")
+                .font(.title2.bold())
+            SubstanceOverviewChart(totals: totals, colorMapping: journal.color(for:))
+                .frame(height: totals.count < 5 ? CGFloat(totals.count * 20) : 100)
         }
     }
 }
 
 #Preview {
-    SubstanceOverview(substanceData: .mock1)
+    SubstanceOverview(journal: .mock)
         .padding()
 }

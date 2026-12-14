@@ -2,17 +2,20 @@ import Charts
 import SwiftUI
 
 struct ExperienceOverviewChart: View {
-    let experienceData: ExperienceData
+    let bars: [StatsJournal.Bar]
+    let interval: DateInterval
+    let colorMapping: (String) -> Color
 
     var body: some View {
-        Chart(experienceData.last12Months) {
+        Chart(bars) {
             BarMark(
-                x: .value("Month", $0.date, unit: .month),
-                y: .value("Experiences", $0.experienceCount)
+                x: .value("Month", $0.period, unit: .month),
+                y: .value("Experiences", $0.value)
             )
-            .foregroundStyle(by: .value("Substance", $0.substanceName))
+            .foregroundStyle(by: .value("Substance", $0.name))
         }
-        .chartForegroundStyleScale(mapping: experienceData.color(for:))
+        .chartXScale(domain: interval.start ... interval.end)
+        .chartForegroundStyleScale(mapping: colorMapping)
         .chartLegend(.hidden)
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
@@ -20,22 +23,27 @@ struct ExperienceOverviewChart: View {
 }
 
 struct ExperienceOverview: View {
-    let experienceData: ExperienceData
+    let journal: StatsJournal
 
     var body: some View {
+        let interval = TimeRange.last12Months.interval(earliest: journal.earliestDate)
         VStack(alignment: .leading) {
             Text("Total Experiences Last 12 Months")
                 .font(.callout)
                 .foregroundStyle(.secondary)
-            Text("\(experienceData.total(in: .last12Months), format: .number) Experiences")
+            Text("\(journal.count(.experiences, in: interval), format: .number) Experiences")
                 .font(.title2.bold())
-            ExperienceOverviewChart(experienceData: experienceData)
-                .frame(height: 100)
+            ExperienceOverviewChart(
+                bars: journal.bars(.experiences, in: interval, per: .month),
+                interval: interval,
+                colorMapping: journal.color(for:)
+            )
+            .frame(height: 100)
         }
     }
 }
 
 #Preview {
-    ExperienceOverview(experienceData: .mock1)
+    ExperienceOverview(journal: .mock)
         .padding()
 }
