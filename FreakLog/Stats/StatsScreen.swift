@@ -70,7 +70,7 @@ struct StatsScreenContent: View {
 
     var body: some View {
         List {
-            Section("Last 12 Months") {
+            Section {
                 NavigationLink(value: GlobalNavigationDestination.statistics) {
                     ExperienceOverview(journal: journal)
                 }
