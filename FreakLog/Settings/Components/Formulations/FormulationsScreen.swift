@@ -17,26 +17,14 @@ struct FormulationsScreen: View {
         } label: {
           FormulationRow(formulation: formulation).foregroundColor(.primary)
         }
-        // A swipe action instead of onDelete, which removes the row's state before the confirmation can show
+        // Swiping and then tapping delete already takes two steps, so it deletes without asking
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
           Button {
-            deletionCandidates = [formulation]
-            confirmsDeletion = true
+            delete(formulation)
           } label: {
             Label("Delete", systemImage: "trash")
           }
           .tint(.red)
-        }
-        // Asks from the row that was swiped
-        .confirmationDialog(
-          "Delete Formulation?",
-          isPresented: Binding(
-            get: { confirmsDeletion && deletionCandidates.first == formulation },
-            set: { if !$0 { confirmsDeletion = false } }
-          ),
-          titleVisibility: .visible
-        ) {
-          Button("Delete", role: .destructive, action: deleteSelectedFormulations)
         }
       }
     }
@@ -60,10 +48,10 @@ struct FormulationsScreen: View {
       }
     }
     .navigationTitle("Formulations")
-    .alert("Couldn’t Delete Formulations", isPresented: $showsDeletionError) {
+    .alert("Couldn’t Delete Formulation", isPresented: $showsDeletionError) {
       Button("OK", role: .cancel) {}
     } message: {
-      Text("Your formulations are still saved. Try again.")
+      Text("The formulation is still saved. Try again.")
     }
   }
 
@@ -84,24 +72,20 @@ struct FormulationsScreen: View {
 
   @State private var searchText = ""
   @State private var sheetToShow: SheetOption?
-  @State private var deletionCandidates: [Formulation] = []
-  @State private var confirmsDeletion = false
   @State private var showsDeletionError = false
 
   private var filteredFormulations: [Formulation] {
     formulations.filter { $0.matches(searchText: searchText) }
   }
 
-  private func deleteSelectedFormulations() {
+  private func delete(_ formulation: Formulation) {
     do {
       let context = try PersistenceController.shared.journalEditContext()
-      let objects = try deletionCandidates.map { try PersistenceController.journalObject($0, in: context) }
-      objects.forEach(context.delete)
+      context.delete(try PersistenceController.journalObject(formulation, in: context))
       try PersistenceController.saveJournalChanges(in: context)
     } catch {
       showsDeletionError = true
     }
-    deletionCandidates = []
   }
 }
 

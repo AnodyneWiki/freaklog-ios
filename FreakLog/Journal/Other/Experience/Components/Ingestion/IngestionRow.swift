@@ -140,6 +140,13 @@ struct SubstanceInfoSwipeAction: ViewModifier {
 }
 
 extension View {
+    // Swiping and then tapping the delete button already takes two steps, so a swipe deletes without asking
+    @MainActor
+    func deleteSwipedIngestion(_ ingestion: Ingestion) {
+        let request = IngestionDeletion.Request(ingestion)
+        Task { await IngestionDeletion.delete(request) }
+    }
+
     @MainActor
     func requestIngestionDeletion(
         _ ingestion: Ingestion,

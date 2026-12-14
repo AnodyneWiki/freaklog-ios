@@ -285,7 +285,7 @@ private extension AllIngestionsView {
 
     func delete(_ item: IngestionSection.Item) {
         switch item {
-        case .ingestion(let ingestion): requestIngestionDeletion(ingestion, confirmation: $pendingIngestionDeletion)
+        case .ingestion(let ingestion): deleteSwipedIngestion(ingestion)
         case .timedNote(let timedNote): viewModel.delete(timedNote)
         }
     }
