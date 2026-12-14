@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct HeartRateReading: Identifiable, Hashable {
     let id: UUID
@@ -36,6 +37,8 @@ struct EffectTimeline: View {
     }
 
     @State private var fingerLocation: CGPoint?
+    @State private var canvasWidth: Double = 0
+    @State private var scrubHaptics = TimelineScrubHaptics()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -138,13 +141,25 @@ struct EffectTimeline: View {
                         context.draw(resolvedText, at: textCenter)
                     }
                 }
+                .background {
+                    GeometryReader { geometry in
+                        Color.clear
+                            .onAppear { canvasWidth = geometry.size.width }
+                            .onChange(of: geometry.size.width) { canvasWidth = $0 }
+                    }
+                }
                 .gesture(
                     DragGesture(minimumDistance: minimumDistanceForDetectingDragGesture)
                         .onChanged({ drag in
                             fingerLocation = drag.location
+                            scrubHaptics.scrubbed(
+                                to: scrubbedTime(atX: drag.location.x),
+                                pixelsPerSec: canvasWidth / max(1, timelineModel.totalWidth)
+                            )
                         })
                         .onEnded({ _ in
                             fingerLocation = nil
+                            scrubHaptics.ended()
                         })
                 )
             }
@@ -152,6 +167,12 @@ struct EffectTimeline: View {
             timeLabels
         }
         .frame(height: height)
+    }
+
+    private func scrubbedTime(atX x: Double) -> Date {
+        let clampedX = min(max(0, x), canvasWidth)
+        let seconds = (clampedX / max(1, canvasWidth)) * timelineModel.totalWidth
+        return timelineModel.startTime.addingTimeInterval(seconds)
     }
 
     private func drawHeartRate(in context: GraphicsContext, size: CGSize, pixelsPerSec: Double, selectedTime: Date?) {
@@ -262,6 +283,54 @@ struct EffectTimeline: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+// Scrubbing ticks like a dial: a light click at every step of time and a firmer one on full hours.
+// The step grows with the time shown, so the clicks never come closer together than a few points.
+@MainActor
+private final class TimelineScrubHaptics {
+    private static let stepsInMinutes: [Double] = [5, 10, 15, 30, 60, 120, 180, 360, 720]
+    private static let minimumPointsBetweenTicks: Double = 12
+
+    private var lastStepIndex: Int?
+    private let selection = UISelectionFeedbackGenerator()
+    private let impact = UIImpactFeedbackGenerator(style: .light)
+
+    func scrubbed(to time: Date, pixelsPerSec: Double) {
+        guard pixelsPerSec > 0 else { return }
+        let step = Self.step(pixelsPerSec: pixelsPerSec)
+        // Counted in local time, so full hours are the ones on the axis also in time zones with half hour offsets
+        let localSeconds = time.timeIntervalSince1970 + Double(TimeZone.current.secondsFromGMT(for: time))
+        let index = Int((localSeconds / step).rounded(.down))
+        guard let lastStepIndex else {
+            // The scrub begins
+            lastStepIndex = index
+            selection.prepare()
+            impact.prepare()
+            selection.selectionChanged()
+            return
+        }
+        guard index != lastStepIndex else { return }
+        // Moving forward ticks at the start of the new step, moving back at the end of the one left
+        let crossedBoundary = Double(max(index, lastStepIndex)) * step
+        self.lastStepIndex = index
+        if crossedBoundary.truncatingRemainder(dividingBy: 60 * 60) == 0 {
+            impact.impactOccurred(intensity: 0.8)
+        } else {
+            selection.selectionChanged()
+        }
+        selection.prepare()
+        impact.prepare()
+    }
+
+    func ended() {
+        lastStepIndex = nil
+    }
+
+    private static func step(pixelsPerSec: Double) -> TimeInterval {
+        let seconds = stepsInMinutes.lazy.map { $0 * 60 }.first { $0 * pixelsPerSec >= minimumPointsBetweenTicks }
+        return seconds ?? (stepsInMinutes.last ?? 60) * 60
     }
 }
 
