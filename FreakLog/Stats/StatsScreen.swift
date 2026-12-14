@@ -70,6 +70,11 @@ struct StatsScreenContent: View {
 
     var body: some View {
         List {
+            Section {
+                NavigationLink(value: GlobalNavigationDestination.statistics) {
+                    ExperienceOverview(journal: journal)
+                }
+            }
             if isEyeOpen {
                 Section {
                     NavigationLink(value: GlobalNavigationDestination.toleranceChart) {
@@ -79,17 +84,6 @@ struct StatsScreenContent: View {
                     if !substancesInIngestionsButNotChart.isEmpty {
                         Text("Excluding ") + Text(substancesInIngestionsButNotChart, format: .list(type: .and))
                     }
-                }
-            }
-            // Both open the statistics, which hold the chart and the ranking
-            Section {
-                NavigationLink(value: GlobalNavigationDestination.statistics) {
-                    ExperienceOverview(journal: journal)
-                }
-            }
-            Section {
-                NavigationLink(value: GlobalNavigationDestination.statistics) {
-                    SubstanceOverview(journal: journal)
                 }
             }
         }.navigationTitle("Your Stats")

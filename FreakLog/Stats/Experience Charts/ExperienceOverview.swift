@@ -22,13 +22,15 @@ struct ExperienceOverviewChart: View {
     }
 }
 
+// The card of the statistics: experiences per month of the last 12 months and the substances in most of them
 struct ExperienceOverview: View {
     let journal: StatsJournal
 
     var body: some View {
         let interval = TimeRange.last12Months.interval(earliest: journal.earliestDate)
+        let topSubstances = journal.totals(.experiences, in: interval).prefix(3)
         VStack(alignment: .leading) {
-            Text("Total Experiences Last 12 Months")
+            Text("Experiences Last 12 Months")
                 .font(.callout)
                 .foregroundStyle(.secondary)
             Text("\(journal.count(.experiences, in: interval), format: .number) Experiences")
@@ -39,6 +41,25 @@ struct ExperienceOverview: View {
                 colorMapping: journal.color(for:)
             )
             .frame(height: 100)
+            if !topSubstances.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(topSubstances) { total in
+                        HStack(spacing: 8) {
+                            RoundedRectangle(cornerRadius: 2)
+                                .fill(journal.color(for: total.name))
+                                .frame(width: 4, height: 16)
+                            Text(total.name)
+                                .font(.subheadline.weight(.semibold))
+                                .lineLimit(1)
+                            Spacer()
+                            Text(Int(total.value).with(pluralizableUnit: PluralizableUnit(singular: "experience", plural: "experiences")))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .padding(.top, 8)
+            }
         }
     }
 }
