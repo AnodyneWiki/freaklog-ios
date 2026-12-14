@@ -475,17 +475,6 @@ struct PersistenceController {
         return r
     }
 
-    static func ingestionsRequest(for date: Date) -> NSFetchRequest<Ingestion> {
-        let r = ingestionsRequest()
-        let startOfDay = Calendar.current.startOfDay(for: date)
-        let endOfDay = Calendar.current.date(byAdding: DateComponents(day: 1, second: -1), to: startOfDay) ?? date
-        r.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            NSPredicate(format: "time > %@", startOfDay as NSDate),
-            NSPredicate(format: "time < %@", endOfDay as NSDate),
-        ])
-        return r
-    }
-
     static func ingestionsRequest(withIdentifiers identifiers: [UUID]) -> NSFetchRequest<Ingestion> {
         let r = Ingestion.fetchRequest()
         r.predicate = NSPredicate(format: "identifier IN %@", identifiers)

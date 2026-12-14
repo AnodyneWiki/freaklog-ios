@@ -1,7 +1,5 @@
 import SwiftUI
 
-// Sections shared by ExperienceScreen and DynamicExperienceScreen.
-
 struct CumulativeDoseSection: View {
     let title: String
     let cumulativeDoses: [CumulativeDose]

@@ -31,9 +31,8 @@ struct AllIngestionsView: View {
                 Section(header: ChameleonHeader(
                     title: section.id,
                     date: section.date,
-                    onOverview: {
-                        let ingestions = viewModel.getIngestionsForDynamicExperienceLastIngestion(for: section.date)
-                        openDynamicExperience(ingestions: ingestions)
+                    onOpenExperience: section.latestExperience.map { experience in
+                        { openExperience(experience) }
                     }
                 )
                     .listRowInsets(EdgeInsets())
@@ -132,9 +131,8 @@ struct AllIngestionsView: View {
         }
     }
 
-    private func openDynamicExperience(ingestions: [Ingestion]) {
-        guard !ingestions.isEmpty else { return }
-        Navigator.shared.journalTabPath.append(GlobalNavigationDestination.dynamicExperience(ingestions: ingestions))
+    private func openExperience(_ experience: Experience) {
+        Navigator.shared.journalTabPath.append(GlobalNavigationDestination.experience(experience: experience))
     }
 }
 
@@ -146,8 +144,11 @@ private extension AllIngestionsView {
     var timelineSection: some View {
         let timelineModel = timelineModel
         if timelineModel.isWorthDrawing {
+            // Opens the experience of the latest ingestion, the day's experience with One Experience per Day
             Button {
-                openDynamicExperience(ingestions: viewModel.timelineIngestions)
+                if let experience = viewModel.latestExperience {
+                    openExperience(experience)
+                }
             } label: {
                 VStack(spacing: 0) {
                     EffectTimeline(
@@ -213,12 +214,6 @@ private extension AllIngestionsView {
         }
         .buttonStyle(.plain)
         .contextMenu {
-            Button {
-                openDynamicExperience(ingestions: viewModel.getIngestionsForDynamicExperience(for: ingestion))
-            } label: {
-                Label("Overview", systemImage: "clock.arrow.circlepath")
-            }
-
             if let experience = ingestion.experience {
                 openExperienceButton(experience)
             }
@@ -272,7 +267,7 @@ private extension AllIngestionsView {
 
     func openExperienceButton(_ experience: Experience) -> some View {
         Button {
-            Navigator.shared.journalTabPath.append(GlobalNavigationDestination.experience(experience: experience))
+            openExperience(experience)
         } label: {
             Label("Open Experience", systemImage: "person.text.rectangle")
         }

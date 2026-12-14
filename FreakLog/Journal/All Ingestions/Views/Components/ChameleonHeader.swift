@@ -6,8 +6,8 @@ import SwiftUI
 struct ChameleonHeader: View {
     let title: String
     let date: Date
-    // Shows an overview button; the destination is only looked up when tapped
-    var onOverview: (() -> Void)? = nil
+    // Shows a button that opens the day's experience
+    var onOpenExperience: (() -> Void)? = nil
     
     @State private var isPinnedInternal = false
 
@@ -26,9 +26,9 @@ struct ChameleonHeader: View {
                     
                     Spacer()
                     
-                    if let onOverview {
-                        Button(action: onOverview) {
-                            Label("Overview", systemImage: "arrow.down.left.and.arrow.up.right.square")
+                    if let onOpenExperience {
+                        Button(action: onOpenExperience) {
+                            Label("Open Experience", systemImage: "arrow.down.left.and.arrow.up.right.square")
                                 .labelStyle(.iconOnly)
                                 .foregroundColor(.blue)
                         }

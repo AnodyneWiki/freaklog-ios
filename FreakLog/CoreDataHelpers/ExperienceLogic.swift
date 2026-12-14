@@ -86,13 +86,11 @@ struct ExperienceLogic {
         })
     }
     
-    static func myCumulativeDoses(from ingestions: [Ingestion], includeSingleIngestions: Bool = false) -> [CumulativeDose] {
+    static func myCumulativeDoses(from ingestions: [Ingestion]) -> [CumulativeDose] {
         let myIngs = myIngestions(from: ingestions)
         let ingestionsBySubstance = Dictionary(grouping: myIngs, by: { $0.substanceNameUnwrapped })
         return ingestionsBySubstance.compactMap { (substanceName: String, ingestions: [Ingestion]) in
-            if !includeSingleIngestions {
-                guard ingestions.count > 1 else { return nil }
-            }
+            guard ingestions.count > 1 else { return nil }
             guard let color = ingestions.first?.substanceColor else { return nil }
             return CumulativeDose(ingestionsForSubstance: ingestions, substanceName: substanceName, substanceColor: color)
         }

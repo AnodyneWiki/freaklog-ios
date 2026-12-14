@@ -67,8 +67,24 @@ final class AllIngestionsViewModel: NSObject, ObservableObject {
         }
     }
 
+    // The experience of the latest listed ingestion
+    var latestExperience: Experience? {
+        fetchedResultsController?.fetchedObjects?.first?.experience
+    }
+
+    /// Updates the ingestions used for the top timeline chart.
+    func updateTimelineIngestions() {
+        guard let latestIngestion = fetchedResultsController?.fetchedObjects?.first else {
+            timelineIngestions = []
+            return
+        }
+        timelineIngestions = ingestionsForTimeline(endingAt: latestIngestion)
+    }
+
+    // MARK: - Private Methods
+
     /// Returns ingestions for the configured dynamic range relative to the given ingestion.
-    func getIngestionsForDynamicExperience(for ingestion: Ingestion) -> [Ingestion] {
+    private func ingestionsForTimeline(endingAt ingestion: Ingestion) -> [Ingestion] {
         let anchorTime = ingestion.timeUnwrapped
         let rangeHours = DynamicRangeOption.current.rawValue
         // Extend the start date by 24 hours (or another buffer) to catch ingestions started before the window
@@ -80,32 +96,6 @@ final class AllIngestionsViewModel: NSObject, ObservableObject {
         return PersistenceController.shared.getIngestionsBetween(startDate: startDate, endDate: endDate)
     }
 
-    func getIngestionsForDynamicExperienceLastIngestion(for date: Date) -> [Ingestion] {
-        let request = PersistenceController.ingestionsRequest(for: date)
-        request.fetchLimit = 1
-
-        do {
-            if let lastIngestion = try PersistenceController.shared.viewContext.fetch(request).first {
-                return getIngestionsForDynamicExperience(for: lastIngestion)
-            }
-        } catch {
-            print("ERROR: Failed to fetch last ingestion for day: \(error)")
-        }
-        
-        return []
-    }
-
-    /// Updates the ingestions used for the top timeline chart.
-    func updateTimelineIngestions() {
-        guard let latestIngestion = fetchedResultsController?.fetchedObjects?.first else {
-            timelineIngestions = []
-            return
-        }
-        timelineIngestions = getIngestionsForDynamicExperience(for: latestIngestion)
-    }
-
-    // MARK: - Private Methods
-    
     private func setupSearchObserver() {
         $searchText
             .dropFirst()

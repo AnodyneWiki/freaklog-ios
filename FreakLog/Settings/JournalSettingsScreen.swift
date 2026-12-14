@@ -68,7 +68,7 @@ struct JournalSettingsScreen: View {
                 Text("Calendar uses this time in your current time zone. Earlier entries count toward the previous day. When One Experience per Day is on, new entries automatically join that journal day’s experience.")
             }
 
-            Section("Ingestion Overview") {
+            Section("Ingestions Timeline") {
                 Picker(selection: $dynamicRange) {
                     ForEach(DynamicRangeOption.allCases) { option in
                         Text(option.text).tag(option)
