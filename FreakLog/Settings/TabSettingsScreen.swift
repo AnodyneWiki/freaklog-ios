@@ -14,7 +14,7 @@ struct TabSettingsScreen: View {
                         Label {
                             Text(tab.title)
                         } icon: {
-                            Image(systemName: tab.icon)
+                            Image(systemName: tab.tabBarIcon)
                                 .foregroundStyle(Color.accentColor)
                                 .accessibilityHidden(true)
                         }

@@ -33,7 +33,7 @@ struct ContentScreen: View {
                     ForEach(filteredTabs) { tab in
                         let isSearch = tab == .substances
                         SwiftUI.Tab(
-                            tab.title, systemImage: isSearch ? "magnifyingglass" : tab.icon, value: tab, role: isSearch ? .search : nil
+                            tab.title, systemImage: tab.tabBarIcon, value: tab, role: isSearch ? .search : nil
                         ) {
                             stack(for: tab)
                         }

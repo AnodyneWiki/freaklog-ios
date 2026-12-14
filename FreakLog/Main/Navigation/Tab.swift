@@ -29,6 +29,12 @@ enum Tab: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    // On iOS 26 Substances is the search tab, which shows the search symbol
+    var tabBarIcon: String {
+        if #available(iOS 26.0, *), self == .substances { return "magnifyingglass" }
+        return icon
+    }
+
     var requiresOpenEye: Bool {
         switch self {
         case .substances, .tools: return true
