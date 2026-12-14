@@ -9,6 +9,8 @@ struct EditWebhookPresetScreen: View {
     private let presetToEdit: WebhookPreset?
     private let onSaveNew: ((WebhookPreset) -> Void)?
     private let onCancelNew: (() -> Void)?
+    // Pushed onto Settings, the back button already leaves without saving, so there's no cancel button
+    private let isPushed: Bool
 
     @State private var presetName: String = ""
     @State private var presetURL: String = ""
@@ -16,16 +18,18 @@ struct EditWebhookPresetScreen: View {
 
     @State private var hasInitialized: Bool = false
 
-    init(preset: WebhookPreset) {
+    init(preset: WebhookPreset, isPushed: Bool = false) {
         self.presetToEdit = preset
         self.onSaveNew = nil
         self.onCancelNew = nil
+        self.isPushed = isPushed
     }
 
     init(isNewPreset: Bool, onSave: @escaping (WebhookPreset) -> Void, onCancel: @escaping () -> Void) {
         self.presetToEdit = nil
         self.onSaveNew = onSave
         self.onCancelNew = onCancel
+        self.isPushed = false
     }
 
     private var isNewPreset: Bool {
@@ -75,12 +79,14 @@ struct EditWebhookPresetScreen: View {
         }
         .navigationTitle(isNewPreset ? "New Webhook" : (presetName.isEmpty ? "New Webhook" : presetName))
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                CancelButton {
-                    if isNewPreset {
-                        onCancelNew?()
-                    } else {
-                        dismiss()
+            if !isPushed {
+                ToolbarItem(placement: .cancellationAction) {
+                    CancelButton {
+                        if isNewPreset {
+                            onCancelNew?()
+                        } else {
+                            dismiss()
+                        }
                     }
                 }
             }

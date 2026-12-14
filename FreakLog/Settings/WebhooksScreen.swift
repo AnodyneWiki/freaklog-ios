@@ -23,7 +23,7 @@ struct WebhooksScreen: View {
                 }
                 ForEach(presets) { preset in
                     NavigationLink {
-                        EditWebhookPresetScreen(preset: preset)
+                        EditWebhookPresetScreen(preset: preset, isPushed: true)
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
