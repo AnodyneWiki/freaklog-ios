@@ -13,6 +13,16 @@ struct AnodyneSettingsScreen: View {
     AnodyneSubstance.baseURL.host() ?? "AnodyneWiki"
   }
 
+  // The instance in the field once it is a web address, which is only saved when editing ends, so a tap on the
+  // link right after typing opens the new one
+  private var linkedInstance: URL {
+    let draft = draftInstanceURL.trimmingCharacters(in: .whitespacesAndNewlines)
+    if draft.isEmpty {
+      return AnodyneSubstance.defaultBaseURL
+    }
+    return AnodyneSubstance.instanceURL(from: draft) ?? AnodyneSubstance.baseURL
+  }
+
   private var isDraftInvalid: Bool {
     let draft = draftInstanceURL.trimmingCharacters(in: .whitespacesAndNewlines)
     return !draft.isEmpty && AnodyneSubstance.instanceURL(from: draft) == nil
@@ -78,8 +88,8 @@ struct AnodyneSettingsScreen: View {
         NavigationLink(value: GlobalNavigationDestination.anodyneSearch(query: "")) {
           Label("Browse AnodyneWiki", systemImage: "magnifyingglass")
         }
-        NavigationLink(value: GlobalNavigationDestination.webView(articleURL: AnodyneSubstance.baseURL)) {
-          Label(host, systemImage: "books.vertical")
+        NavigationLink(value: GlobalNavigationDestination.webView(articleURL: linkedInstance)) {
+          Label(linkedInstance.host() ?? "AnodyneWiki", systemImage: "books.vertical")
         }
       } footer: {
         Text(
