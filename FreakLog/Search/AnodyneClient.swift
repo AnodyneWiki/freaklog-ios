@@ -235,12 +235,13 @@ actor AnodyneClient {
     return Self.notes(cached.notes, matching: names)
   }
 
-  // A user's notes, nil when their userpage couldn't be loaded. A page titled differently than the index entry
-  // counts as failed too, because notes are told apart by the page's title.
+  // A user's notes, nil when their userpage couldn't be loaded. A page titled other than its index entry counts as
+  // failed too, except in case: pages may capitalize their title ("Mere" for "mere"), but only the index's spelling
+  // is an address, so the notes are named after it.
   private static func fetchNotes(ofUser user: String, from instance: URL, loadData: LoadData) async -> [AnodyneUserNote]? {
     let encoded = user.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? user
     guard let json = try? await fetchJSON(path: "api/user/\(encoded)", from: instance, loadData: loadData),
-          json["Title"] as? String == user else {
+          let title = json["Title"] as? String, title.caseInsensitiveCompare(user) == .orderedSame else {
       return nil
     }
     if let tried = json["TriedSubstances"] {
@@ -249,7 +250,7 @@ actor AnodyneClient {
         return nil
       }
     }
-    return AnodyneUserNote.notes(fromUserJSON: json)
+    return AnodyneUserNote.notes(fromUserJSON: json, user: user)
   }
 
   private static func sorted(_ notes: [AnodyneUserNote]) -> [AnodyneUserNote] {

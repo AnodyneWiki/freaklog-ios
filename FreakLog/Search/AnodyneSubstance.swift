@@ -419,9 +419,9 @@ struct AnodyneUserNote: Codable, Hashable, Identifiable {
       effectGroups.isEmpty, afterEffects.isEmpty, tolerance.isEmpty, odor.isEmpty, notes.isEmpty].allSatisfy { $0 }
   }
 
-  // The substances a userpage lists under TriedSubstances
-  static func notes(fromUserJSON json: [String: Any]) -> [AnodyneUserNote] {
-    guard let user = json["Title"] as? String else { return [] }
+  // The substances a userpage lists under TriedSubstances, by the user's name in the index if given
+  static func notes(fromUserJSON json: [String: Any], user: String? = nil) -> [AnodyneUserNote] {
+    guard let user = user ?? json["Title"] as? String else { return [] }
     return (json["TriedSubstances"] as? [[String: Any]] ?? []).compactMap { entry in
       guard let name = entry["Name"] as? String else { return nil }
       func texts(_ keys: String...) -> [String] {

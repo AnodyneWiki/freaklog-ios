@@ -265,6 +265,29 @@ final class AnodyneTests: XCTestCase {
         XCTAssertEqual(fallback.duration(for: "Example", route: .oral)?.onset, onset)
     }
 
+    // anodyne.wiki lists "mere" in its user index, while the page is titled "Mere" and only /user/mere exists
+    func testUserNotesAcceptPagesTitledInAnotherCase() async throws {
+        let instance = AnodyneSubstance.defaultBaseURL
+        let root = temporaryCacheRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fallback = AnodyneFallbackStore(cacheRoot: root, configuredInstance: { instance })
+        let client = AnodyneClient(cacheRoot: root, configuredInstance: { instance }, fallbackStore: fallback) { request in
+            let url = try XCTUnwrap(request.url)
+            let body = url.path.hasSuffix("/api/index/user")
+                ? #"{"Entries":[{"Title":"mere"}]}"#
+                : #"{"Title":"Mere","TriedSubstances":[{"Name":"Example","Notes":"Calm"}]}"#
+            let data = Data(body.utf8)
+            return (data, URLResponse(url: url, mimeType: "application/json", expectedContentLength: data.count, textEncodingName: nil))
+        }
+        let notes = try await client.userNotes(matching: ["Example"])
+        XCTAssertEqual(notes.map(\.user), ["mere"])
+        XCTAssertEqual(notes.first?.userPageURL(at: instance).absoluteString, instance.absoluteString + "/user/mere")
+        // With every page loaded, the download is saved
+        let saved = await client.cachedUserNotes(matching: ["Example"])
+        XCTAssertEqual(saved, notes)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: AnodyneCacheFiles(root: root, instance: instance).userNotes.path))
+    }
+
     func testInFlightLookupIsDiscardedEvenAfterSwitchingBack() async throws {
         let first = try XCTUnwrap(URL(string: "https://wiki.example.org/first"))
         let second = try XCTUnwrap(URL(string: "https://wiki.example.org/second"))
