@@ -131,21 +131,18 @@ struct StatisticsScreenContent: View {
     .onChange(of: mode) { _ in selection = nil }
     .onChange(of: timeRange) { _ in selection = nil }
     .toolbar {
-      ToolbarItem(placement: .primaryAction) {
-        Menu {
-          Toggle(isOn: $isShowingAverage.animation()) {
-            Label("Show Average", systemImage: "chart.bar.xaxis")
+      ToolbarItemGroup(placement: .primaryAction) {
+        if !highlightedNames.isEmpty {
+          Button {
+            withAnimation { highlightedNames = [] }
+          } label: {
+            Label("Clear Highlights", systemImage: "circle.slash")
           }
-          if !highlightedNames.isEmpty {
-            Button {
-              withAnimation { highlightedNames = [] }
-            } label: {
-              Label("Clear Highlights", systemImage: "circle.slash")
-            }
-          }
-        } label: {
-          Label("Options", systemImage: "ellipsis")
         }
+        Toggle(isOn: $isShowingAverage.animation()) {
+          Label("Show Average", systemImage: "chart.bar.xaxis")
+        }
+        .toggleStyle(.button)
       }
     }
     .alert(mode.title, isPresented: $isShowingExplanation) {
