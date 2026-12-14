@@ -24,7 +24,7 @@ let namesOfLegalSubstances = [
 
 let appName = "FreakLog"
 let communityUrl = "https://discord.com/invite/DKfYmNrz6Z"
-let repoUrl = "https://woof.rip/freaklog/freaklog-ios"
+let repoUrl = "https://github.com/AnodyneWiki/freaklog-ios"
 let issuesUrl = "https://github.com/AnodyneWiki/freaklog-ios/issues"
 
 let minimumDistanceForDetectingDragGesture: CGFloat = 20
