@@ -71,7 +71,6 @@ struct AllIngestionsView: View {
                 EditTimedNoteScreen(timedNote: timedNote, experience: experience)
             }
         }
-        .confirmIngestionDeletion($pendingIngestionDeletion)
         .onChange(of: searchText) { newValue in
             viewModel.searchText = newValue
         }
@@ -194,6 +193,7 @@ private extension AllIngestionsView {
                 .tint(.red)
             }
             .modifier(SubstanceInfoSwipeAction(substanceName: item.substanceName ?? ""))
+            .modifier(IngestionDeletionSource(item: item, request: $pendingIngestionDeletion))
         }
     }
 
@@ -319,6 +319,20 @@ private extension AllIngestionsView {
                 .onAppear {
                     viewModel.fetchNextBatch()
                 }
+        }
+    }
+}
+
+// The row a deletion is confirmed from
+private struct IngestionDeletionSource: ViewModifier {
+    let item: IngestionSection.Item
+    @Binding var request: IngestionDeletion.Request?
+
+    func body(content: Content) -> some View {
+        if case .ingestion(let ingestion) = item {
+            content.confirmIngestionDeletion($request, of: ingestion)
+        } else {
+            content
         }
     }
 }

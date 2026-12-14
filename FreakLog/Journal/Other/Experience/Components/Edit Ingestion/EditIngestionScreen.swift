@@ -287,6 +287,8 @@ struct EditIngestionContent: View {
                     } label: {
                         Label("Delete ingestion", systemImage: "trash")
                     }
+                    // Asks from the button
+                    .confirmIngestionDeletion($pendingDeletion, onDeleted: onDeleted)
                 }
                 if !ingestion.webhookMessagesSorted.isEmpty {
                     Section("Sent Webhooks") {
@@ -326,7 +328,6 @@ struct EditIngestionContent: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Edit Ingestion")
-            .confirmIngestionDeletion($pendingDeletion, onDeleted: onDeleted)
         }
     }
 

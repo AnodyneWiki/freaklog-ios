@@ -26,6 +26,10 @@ enum IngestionDeletion {
             }
         }
 
+        func isAbout(_ ingestion: Ingestion) -> Bool {
+            selectedID == ingestion.objectID
+        }
+
         func requiresConfirmation(preferenceEnabled: Bool) -> Bool {
             preferenceEnabled
         }

@@ -170,6 +170,7 @@ struct JournalCalendarScreen: View {
                 }
                 ForEach(entries, id: \.objectID) { ingestion in
                     JournalEntryLink(ingestion: ingestion, timeFormat: .dateTime.hour().minute())
+                        .confirmIngestionDeletion($pendingIngestionDeletion, of: ingestion)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button {
                                 requestIngestionDeletion(ingestion, confirmation: $pendingIngestionDeletion)
@@ -184,7 +185,6 @@ struct JournalCalendarScreen: View {
             }
         }
         .listStyle(.insetGrouped)
-        .confirmIngestionDeletion($pendingIngestionDeletion)
     }
 
     // MARK: Private

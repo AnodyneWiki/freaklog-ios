@@ -158,6 +158,17 @@ extension View {
         }
     }
 
+    // Asks from the row of the ingestion, so on iOS 26 the confirmation comes out of the row it's about
+    func confirmIngestionDeletion(
+        _ request: Binding<IngestionDeletion.Request?>,
+        of ingestion: Ingestion
+    ) -> some View {
+        confirmIngestionDeletion(Binding(
+            get: { request.wrappedValue.flatMap { $0.isAbout(ingestion) ? $0 : nil } },
+            set: { request.wrappedValue = $0 }
+        ))
+    }
+
     func confirmIngestionDeletion(
         _ request: Binding<IngestionDeletion.Request?>,
         onDeleted: @escaping () -> Void = {}
