@@ -7,13 +7,7 @@ struct ChooseRouteScreen: View {
     @AppStorage(PersistenceController.isEyeOpenKey2) private var isEyeOpen = false
 
     var body: some View {
-        screen.toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                CancelButton {
-                    dismiss()
-                }
-            }
-        }
+        screen
     }
 
     var screen: some View {

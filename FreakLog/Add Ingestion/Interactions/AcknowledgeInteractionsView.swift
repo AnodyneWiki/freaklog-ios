@@ -18,11 +18,6 @@ struct AcknowledgeInteractionsContent: View {
 
     var body: some View {
         screen.toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                CancelButton {
-                    dismiss()
-                }
-            }
             ToolbarItem(placement: .primaryAction) {
                 nextLink
             }

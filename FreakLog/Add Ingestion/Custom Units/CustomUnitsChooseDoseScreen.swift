@@ -80,11 +80,6 @@ struct CustomUnitsChooseDoseScreen: View {
             }
         }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                CancelButton {
-                    dismiss()
-                }
-            }
             ToolbarItem(placement: .primaryAction) {
                 NavigationLink(value: FinishIngestionScreenArguments(
                     substanceName: customUnit.substanceNameUnwrapped,

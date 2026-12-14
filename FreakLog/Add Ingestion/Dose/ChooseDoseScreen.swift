@@ -54,11 +54,6 @@ struct ChooseDoseScreen: View {
 
   var body: some View {
     screen.toolbar {
-      ToolbarItem(placement: .cancellationAction) {
-        CancelButton {
-          dismiss()
-        }
-      }
       ToolbarItem(placement: .primaryAction) {
         NavigationLink(value: FinishIngestionScreenArguments(
           substanceName: substanceName,

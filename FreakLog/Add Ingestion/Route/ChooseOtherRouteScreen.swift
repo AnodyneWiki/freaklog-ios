@@ -5,13 +5,7 @@ struct ChooseOtherRouteScreen: View {
     let dismiss: () -> Void
 
     var body: some View {
-        screen.toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                CancelButton {
-                    dismiss()
-                }
-            }
-        }
+        screen
     }
 
     var screen: some View {
