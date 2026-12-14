@@ -81,8 +81,10 @@ struct StatsScreenContent: View {
                         ToleranceChartOverView(toleranceWindows: toleranceWindows)
                     }
                 } footer: {
+                    // The tolerance chart names them
                     if !substancesInIngestionsButNotChart.isEmpty {
-                        Text("Excluding ") + Text(substancesInIngestionsButNotChart, format: .list(type: .and))
+                        let count = substancesInIngestionsButNotChart.count
+                        Text(count == 1 ? "1 substance without tolerance info isn't shown" : "\(count) substances without tolerance info aren't shown")
                     }
                 }
             }
