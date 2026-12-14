@@ -14,6 +14,7 @@ struct LaunchAnimationWrapper<Content: View>: View {
     private var pupilWidth: CGFloat = 17.25
 
     private let appIcon = AppIcon.current
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public var body: some View {
         if showContent {
@@ -40,7 +41,8 @@ struct LaunchAnimationWrapper<Content: View>: View {
                     }
                 }
                 .onAppear {
-                    withAnimation(.timingCurve(0.1, 0.9, 0.2, 1, duration: 0.75)) {
+                    // Reduce Motion keeps the fades but not the dilating pupil
+                    withAnimation(reduceMotion && appIcon == .psyLog ? nil : .timingCurve(0.1, 0.9, 0.2, 1, duration: 0.75)) {
                         if appIcon == .psyLog {
                             pupilWidth = 48
                         } else {
