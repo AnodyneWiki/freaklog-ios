@@ -27,16 +27,30 @@ struct ContentScreen: View {
 
     var body: some View {
         Group {
-            TabView(selection: navigator.binding) {
-                ForEach(filteredTabs) { tab in
-                    view(for: tab)
+            if #available(iOS 26.0, *) {
+                // Substances is the search tab: its field takes the place of the tab bar, and it shows the search symbol
+                TabView(selection: navigator.binding) {
+                    ForEach(filteredTabs) { tab in
+                        let isSearch = tab == .substances
+                        SwiftUI.Tab(
+                            tab.title, systemImage: isSearch ? "magnifyingglass" : tab.icon, value: tab, role: isSearch ? .search : nil
+                        ) {
+                            stack(for: tab)
+                        }
+                    }
+                }
+            } else {
+                TabView(selection: navigator.binding) {
+                    ForEach(filteredTabs) { tab in
+                        view(for: tab)
+                    }
                 }
             }
-            .onChange(of: filteredTabs) { _ in
-                if !filteredTabs.contains(navigator.selectedTab) {
-                    if let firstTab = filteredTabs.first {
-                        navigator.selectedTab = firstTab
-                    }
+        }
+        .onChange(of: filteredTabs) { _ in
+            if !filteredTabs.contains(navigator.selectedTab) {
+                if let firstTab = filteredTabs.first {
+                    navigator.selectedTab = firstTab
                 }
             }
         }
@@ -55,16 +69,20 @@ struct ContentScreen: View {
     }
 
     func view(for tab: Tab) -> some View {
+        stack(for: tab)
+            .tabItem {
+                Label(tab.title, systemImage: tab.icon)
+            }
+            .tag(tab)
+    }
+
+    private func stack(for tab: Tab) -> some View {
         NavigationStack(path: $navigator[dynamicMember: Navigator.pathKeyPath(for: tab)]) {
             rootScreen(for: tab)
                 .navigationDestination(for: GlobalNavigationDestination.self) { destination in
                     getScreen(from: destination)
                 }
         }
-        .tabItem {
-            Label(tab.title, systemImage: tab.icon)
-        }
-        .tag(tab)
     }
 
     @ViewBuilder

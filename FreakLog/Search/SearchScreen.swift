@@ -154,7 +154,10 @@ struct SearchScreen: View {
     }
 
     @ViewBuilder private var searchableResults: some View {
-        if #available(iOS 17, *) {
+        if #available(iOS 26, *), !startsInJournal {
+            // The Substances tab is the search tab, which places its field where the tab bar is
+            results.searchable(text: $searchText, isPresented: $isSearchPresented, prompt: searchPrompt)
+        } else if #available(iOS 17, *) {
             results.searchable(
                 text: $searchText, isPresented: $isSearchPresented,
                 placement: .navigationBarDrawer(displayMode: .always), prompt: searchPrompt

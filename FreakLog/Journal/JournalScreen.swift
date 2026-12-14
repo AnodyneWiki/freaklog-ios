@@ -14,6 +14,7 @@ struct JournalScreen: View {
     @State private var switchedTab: JournalViewOption?
     @State private var isAddingTimedNote = false
     @State private var isShowingAssistant = false
+    @ObservedObject private var tabManager = TabManager.shared
     @AppStorage(PersistenceController.isAssistantEnabledKey) private var isAssistantEnabled = false
 
     // Without the switcher there is no way to change tabs, so the default tab is shown
@@ -104,15 +105,23 @@ struct JournalScreen: View {
                 }
             }
 
-            ToolbarItem(placement: .navigationBarLeading) {
-                NavigationLink(value: GlobalNavigationDestination.unifiedSearch) {
-                    Label("Search", systemImage: "magnifyingglass")
+            if !hasSearchTab {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    NavigationLink(value: GlobalNavigationDestination.unifiedSearch) {
+                        Label("Search", systemImage: "magnifyingglass")
+                    }
                 }
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 moreMenu
             }
         }
+    }
+
+    // On iOS 26 Substances is the search tab, which searches the journal too, so the journal needs no search of its own
+    private var hasSearchTab: Bool {
+        guard #available(iOS 26.0, *) else { return false }
+        return isEyeOpen && tabManager.enabledTabs.contains(.substances)
     }
 
     private var viewPicker: some View {
