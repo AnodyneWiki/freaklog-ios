@@ -9651,17 +9651,14 @@
     {
       "name": "Buspirone",
       "commonNames": [
-        "DMT",
-        "Dimethyltryptamine",
-        "Dmitri"
+        "Buspirone",
+        "Buspar"
       ],
       "url": "https://psychonautwiki.org/wiki/Buspirone",
       "isApproved": false,
       "crossTolerances": [],
       "toxicities": [],
-      "categories": [
-        "psychedelic"
-      ],
+      "categories": [],
       "roas": [
         {
           "name": "oral",
