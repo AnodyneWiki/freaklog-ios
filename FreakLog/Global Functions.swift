@@ -9,11 +9,9 @@ func playHapticFeedback() {
     #endif
 }
 
-// swiftlint:disable force_cast
 func getCurrentAppVersion() -> String {
-    return Bundle.main.infoDictionary?["CFBundleShortVersionString"] as! String
+    return Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
 }
-// swiftlint:enable force_cast
 
 func getColor(for substanceName: String) -> SubstanceColor {
     PersistenceController.shared.getSubstanceCompanion(for: substanceName)?.color ?? SubstanceColor.fallback

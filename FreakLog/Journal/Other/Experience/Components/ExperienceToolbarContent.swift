@@ -48,7 +48,7 @@ struct ExperienceToolbarContent: View {
                 let isFavorite = experience.isFavorite
                 Button {
                     experience.isFavorite = !isFavorite
-                    try? PersistenceController.shared.viewContext.save()
+                    PersistenceController.shared.saveViewContext()
                 } label: {
                     if isFavorite {
                         Label("Unfavorite", systemImage: "star.fill")
