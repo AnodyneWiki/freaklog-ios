@@ -136,7 +136,19 @@ struct SearchScreen: View {
     }
 
     @ViewBuilder private var scopedSearch: some View {
-        if isEyeOpen {
+        if #available(iOS 26, *), !startsInJournal {
+            // iOS 26 doesn't show the scopes of a search tab again once its search was dismissed (FB19587916), so the
+            // search tab shows its own scope picker at the top while searching, where the system would put them
+            searchableResults
+                .customBar(edge: .top) {
+                    if isEyeOpen && isSearchPresented {
+                        Picker("Search Scope", selection: $scope) { scopeOptions }
+                            .pickerStyle(.segmented)
+                            .padding(.horizontal)
+                            .padding(.bottom, 8)
+                    }
+                }
+        } else if isEyeOpen {
             if #available(iOS 16.4, *) {
                 searchableResults.searchScopes($scope, activation: .onSearchPresentation) { scopeOptions }
             } else {
