@@ -44,13 +44,15 @@ struct WebhookArchiveScreen: View {
                             }
                             .tint(.blue)
                         }
+                        // Not a destructive role, which would remove the row before its confirmation can show
                         .swipeActions(edge: .trailing) {
-                            Button(role: .destructive) {
+                            Button {
                                 presetToDelete = preset
                                 showingDeleteConfirmation = true
                             } label: {
                                 Label("Delete", systemImage: "trash")
                             }
+                            .tint(.red)
                         }
                         // Asks from the row that was swiped
                         .confirmationDialog(

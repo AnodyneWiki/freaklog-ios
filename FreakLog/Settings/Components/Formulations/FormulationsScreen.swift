@@ -17,9 +17,19 @@ struct FormulationsScreen: View {
         } label: {
           FormulationRow(formulation: formulation).foregroundColor(.primary)
         }
+        // A swipe action instead of onDelete, which removes the row's state before the confirmation can show
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+          Button {
+            deletionCandidates = [formulation]
+            confirmsDeletion = true
+          } label: {
+            Label("Delete", systemImage: "trash")
+          }
+          .tint(.red)
+        }
         // Asks from the row that was swiped
         .confirmationDialog(
-          deletionCandidates.count == 1 ? "Delete Formulation?" : "Delete Formulations?",
+          "Delete Formulation?",
           isPresented: Binding(
             get: { confirmsDeletion && deletionCandidates.first == formulation },
             set: { if !$0 { confirmsDeletion = false } }
@@ -28,10 +38,6 @@ struct FormulationsScreen: View {
         ) {
           Button("Delete", role: .destructive, action: deleteSelectedFormulations)
         }
-      }
-      .onDelete { offsets in
-        deletionCandidates = offsets.map { filteredFormulations[$0] }
-        confirmsDeletion = true
       }
     }
     .listStyle(.plain)
