@@ -48,8 +48,7 @@ struct ExperienceOverview: View {
 
     var body: some View {
         let interval = TimeRange.last12Months.interval(earliest: journal.earliestDate)
-        // A bar per substance of the year turned into hairlines, so only the top ones
-        let topSubstances = Array(journal.totals(.experiences, in: interval).prefix(5))
+        let totals = journal.totals(.experiences, in: interval)
         VStack(alignment: .leading) {
             Text("Total Experiences Last 12 Months")
                 .font(.callout)
@@ -66,10 +65,10 @@ struct ExperienceOverview: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .padding(.top, 12)
-            Text(topSubstances.first?.name ?? "None")
+            Text(totals.first?.name ?? "None")
                 .font(.title2.bold())
-            SubstanceOverviewChart(totals: topSubstances, colorMapping: journal.color(for:))
-                .frame(height: CGFloat(topSubstances.count * 20))
+            SubstanceOverviewChart(totals: totals, colorMapping: journal.color(for:))
+                .frame(height: totals.count < 5 ? CGFloat(totals.count * 20) : 100)
         }
     }
 }
