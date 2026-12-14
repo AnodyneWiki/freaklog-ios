@@ -49,9 +49,9 @@ struct ExperienceOverview: View {
     var body: some View {
         let interval = TimeRange.last12Months.interval(earliest: journal.earliestDate)
         let totals = journal.totals(.experiences, in: interval)
-        // The two cards it replaced, as they were, split by a divider
+        // The two cards it replaced, split by a divider; the section header names the 12 months
         VStack(alignment: .leading) {
-            Text("Total Experiences Last 12 Months")
+            Text("Total Experiences")
                 .font(.callout)
                 .foregroundStyle(.secondary)
             Text("\(journal.count(.experiences, in: interval), format: .number) Experiences")
@@ -64,7 +64,7 @@ struct ExperienceOverview: View {
             .frame(height: 100)
             Divider()
                 .padding(.vertical, 8)
-            Text("Most Experiences Last 12 Months")
+            Text("Most Experiences")
                 .font(.callout)
                 .foregroundStyle(.secondary)
             Text(totals.first?.name ?? "None")
