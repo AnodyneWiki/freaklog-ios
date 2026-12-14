@@ -49,26 +49,38 @@ struct ExperienceOverview: View {
     var body: some View {
         let interval = TimeRange.last12Months.interval(earliest: journal.earliestDate)
         let totals = journal.totals(.experiences, in: interval)
-        VStack(alignment: .leading) {
-            Text("Total Experiences Last 12 Months")
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Last 12 Months")
                 .font(.callout)
                 .foregroundStyle(.secondary)
-            Text("\(journal.count(.experiences, in: interval), format: .number) Experiences")
-                .font(.title2.bold())
+            // One header for both charts: the total for the monthly bars, the top substance for the ranking
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
+                headline(
+                    Text("\(journal.count(.experiences, in: interval), format: .number)"),
+                    caption: "Experiences"
+                )
+                Spacer(minLength: 0)
+                headline(Text(totals.first?.name ?? "None"), caption: "Most experiences")
+            }
             ExperienceOverviewChart(
                 bars: journal.bars(.experiences, in: interval, per: .month),
                 interval: interval,
                 colorMapping: journal.color(for:)
             )
             .frame(height: 100)
-            Text("Most Experiences Last 12 Months")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .padding(.top, 12)
-            Text(totals.first?.name ?? "None")
-                .font(.title2.bold())
             SubstanceOverviewChart(totals: totals, colorMapping: journal.color(for:))
                 .frame(height: totals.count < 5 ? CGFloat(totals.count * 20) : 100)
+        }
+    }
+
+    private func headline(_ value: Text, caption: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            value
+                .font(.title2.bold())
+                .lineLimit(1)
+            Text(caption)
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 }
