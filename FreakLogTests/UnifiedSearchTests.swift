@@ -179,14 +179,17 @@ final class UnifiedSearchTests: XCTestCase {
         try context.save()
 
         let candidates = try context.fetch(PersistenceController.experiencesRequest(near: end))
+        // Independent of the One Experience per Day setting of the app the tests run in
         XCTAssertEqual(candidates, [later, longer])
-        XCTAssertEqual(ExperienceLogic.closestExperience(from: candidates, to: end), longer)
+        XCTAssertEqual(ExperienceLogic.closestExperience(from: candidates, to: end, oneExperiencePerDay: false), longer)
         let overlapping = end.addingTimeInterval(4 * hour)...end.addingTimeInterval(6 * hour)
-        XCTAssertEqual(ExperienceLogic.closestExperience(from: candidates, to: overlapping), later)
+        XCTAssertEqual(
+            ExperienceLogic.closestExperience(from: candidates, to: overlapping, oneExperiencePerDay: false), later
+        )
 
         let future = end.addingTimeInterval(100 * hour)
         XCTAssertTrue(try context.fetch(PersistenceController.experiencesRequest(near: future)).isEmpty)
-        XCTAssertNil(ExperienceLogic.closestExperience(from: candidates, to: future))
+        XCTAssertNil(ExperienceLogic.closestExperience(from: candidates, to: future, oneExperiencePerDay: false))
     }
 
     @MainActor
