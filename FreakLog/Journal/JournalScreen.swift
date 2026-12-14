@@ -61,7 +61,7 @@ struct JournalScreen: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .safeAreaInset(edge: .top, spacing: 0) {
+            .customBar(edge: .top) {
                 VStack(spacing: 0) {
                     if !isHidingJournalTabSwitcher, dynamicTypeSize.isAccessibilitySize {
                         HStack {
@@ -70,7 +70,6 @@ struct JournalScreen: View {
                         }
                         .padding(.horizontal, 16)
                         .frame(minHeight: 44)
-                        .background(.bar)
                     }
                     if isFavoriteFilterEnabled {
                         HStack {
@@ -80,7 +79,6 @@ struct JournalScreen: View {
                             Spacer()
                         }
                         .padding(.horizontal, 16)
-                        .background(.bar)
                     }
                 }
             }

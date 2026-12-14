@@ -38,7 +38,7 @@ struct AssistantScreen: View {
             dismiss()
           } label: {
             Image(systemName: "xmark")
-              .assistantTapTarget()
+              .toolbarTapTarget()
           }
           .accessibilityLabel("Close")
         }
@@ -47,7 +47,7 @@ struct AssistantScreen: View {
             confirmsNewChat = true
           } label: {
             Image(systemName: "square.and.pencil")
-              .assistantTapTarget()
+              .toolbarTapTarget()
           }
           .accessibilityLabel("New Chat")
           .disabled(!chat.hasQuestions)
@@ -265,13 +265,13 @@ struct AssistantScreen: View {
                 .font(.footnote.weight(.semibold))
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
-                .background(.regularMaterial, in: Capsule())
+                .floatingCapsuleBackground()
             }
             .padding(.bottom, 8)
           }
         }
       }
-      .safeAreaInset(edge: .bottom) {
+      .customBar(edge: .bottom) {
         inputBar
       }
     }
@@ -349,7 +349,6 @@ struct AssistantScreen: View {
     .padding(.horizontal)
     .padding(.top, 8)
     .padding(.bottom, 4)
-    .background(.bar)
   }
 
   private func setupNeeded(_ message: String) -> some View {
@@ -496,5 +495,15 @@ private extension View {
   func assistantTapTarget() -> some View {
     frame(minWidth: 44, minHeight: 44)
       .contentShape(Rectangle())
+  }
+
+  // Toolbar items on iOS 26 are sized by their glass
+  @ViewBuilder
+  func toolbarTapTarget() -> some View {
+    if #available(iOS 26.0, *) {
+      self
+    } else {
+      assistantTapTarget()
+    }
   }
 }

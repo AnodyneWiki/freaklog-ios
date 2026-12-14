@@ -286,6 +286,7 @@ struct SearchScreen: View {
             }
         }
         .listStyle(.plain)
+        .pinnedHeadersAttachToTopBar()
         .scrollDismissesKeyboard(.interactively)
     }
 

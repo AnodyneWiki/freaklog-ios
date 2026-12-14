@@ -387,7 +387,7 @@ struct ExperienceScreen: View {
                     case let .editIngestion(ingestion):
                         EditIngestionScreen(ingestion: ingestion)
                     case .moveIngestions:
-                        MoveIngestionsScreen(source: experience) { pendingIngestionMove = $0 }
+                        MoveIngestionsScreen(source: experience) { receipt in withAnimation { pendingIngestionMove = receipt } }
                     case let .assistant(prompt):
                         AssistantScreen(experience: experience, initialPrompt: prompt)
                     }
@@ -400,7 +400,8 @@ struct ExperienceScreen: View {
         }
         .sheet(item: $noteReminder) { JournalReminderEditor(draft: $0) }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            moveUndoBar
+            // The glass of the bar materializes as it appears and goes
+            GlassGroup { moveUndoBar }
         }
         .alert("Couldn’t delete this experience", isPresented: $isShowingDeleteError) {
             Button("OK", role: .cancel) {}
@@ -450,16 +451,14 @@ struct ExperienceScreen: View {
                 Button("Undo") { undo(pendingIngestionMove) }
                     .buttonStyle(.bordered)
                 Button {
-                    self.pendingIngestionMove = nil
+                    withAnimation { self.pendingIngestionMove = nil }
                 } label: {
                     Label("Dismiss", systemImage: "xmark")
                         .labelStyle(.iconOnly)
                 }
                 .frame(minWidth: 44, minHeight: 44)
             }
-            .padding(.leading)
-            .padding(.trailing, 6)
-            .background(.regularMaterial)
+            .modifier(UndoBarBackground())
         }
     }
 
@@ -468,7 +467,7 @@ struct ExperienceScreen: View {
             let context = try PersistenceController.shared.journalEditContext()
             let restored = try IngestionMove.undo(receipt, in: context)
             IngestionSaving.didSave(restored, newIngestions: [])
-            pendingIngestionMove = nil
+            withAnimation { pendingIngestionMove = nil }
             toastViewModel.showSuccessToast(message: String(localized: "Move Undone"))
         } catch {
             toastViewModel.showErrorToast(message: error.localizedDescription)
@@ -499,3 +498,24 @@ struct ExperienceScreen: View {
     }
 }
 // swiftlint:enable type_body_length
+
+// Floats above the content in glass on iOS 26, a material strip along the bottom before
+private struct UndoBarBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+                .padding(.leading, 20)
+                .padding(.trailing, 6)
+                .padding(.vertical, 4)
+                .glassEffect(.regular, in: .capsule)
+                .glassEffectTransition(.materialize)
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+        } else {
+            content
+                .padding(.leading)
+                .padding(.trailing, 6)
+                .background(.regularMaterial)
+        }
+    }
+}

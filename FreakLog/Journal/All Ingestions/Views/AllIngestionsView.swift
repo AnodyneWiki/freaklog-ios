@@ -50,6 +50,7 @@ struct AllIngestionsView: View {
                 .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
+        .pinnedHeadersAttachToTopBar()
         .overlay {
             if viewModel.sections.isEmpty && viewModel.hasReachedEnd {
                 JournalEmptyState(
