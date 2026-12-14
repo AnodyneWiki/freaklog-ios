@@ -64,7 +64,7 @@ struct JournalScreen: View {
             .scrollDismissesKeyboard(.interactively)
             .customBar(edge: .top) {
                 VStack(spacing: 0) {
-                    if !isHidingJournalTabSwitcher, dynamicTypeSize.isAccessibilitySize {
+                    if !isHidingJournalTabSwitcher, !usesTitleMenu, dynamicTypeSize.isAccessibilitySize {
                         HStack {
                             viewPicker.pickerStyle(.menu)
                             Spacer()
@@ -84,9 +84,11 @@ struct JournalScreen: View {
                 }
             }
         }
-        // Both tabs share one inline bar, so switching doesn't resize it; the switcher takes the title's place
-        .navigationTitle("Journal")
+        // Both tabs share one inline bar, so switching doesn't resize it. On iOS 26 the title is the switcher: it
+        // names the shown tab and opens a menu of both. Before, a segmented control takes the title's place.
+        .navigationTitle(usesTitleMenu ? Text(selectedTab.text) : Text("Journal"))
         .navigationBarTitleDisplayMode(.inline)
+        .modifier(JournalTitleMenu(isEnabled: usesTitleMenu) { viewPicker })
         .onChange(of: defaultTab) { _ in
             switchedTab = nil
         }
@@ -97,7 +99,7 @@ struct JournalScreen: View {
             AssistantScreen(experience: nil, suggestsCurrentSessionSummary: selectedTab == .allIngestions)
         }
         .toolbar {
-            if !isHidingJournalTabSwitcher, !dynamicTypeSize.isAccessibilitySize {
+            if !isHidingJournalTabSwitcher, !usesTitleMenu, !dynamicTypeSize.isAccessibilitySize {
                 ToolbarItem(placement: .principal) {
                     viewPicker
                         .pickerStyle(.segmented)
@@ -122,6 +124,11 @@ struct JournalScreen: View {
     private var hasSearchTab: Bool {
         guard #available(iOS 26.0, *) else { return false }
         return isEyeOpen && tabManager.enabledTabs.contains(.substances)
+    }
+
+    private var usesTitleMenu: Bool {
+        guard #available(iOS 26.0, *) else { return false }
+        return !isHidingJournalTabSwitcher
     }
 
     private var viewPicker: some View {
@@ -200,5 +207,19 @@ struct JournalEmptyState: View {
 extension View {
     func modify<Content>(@ViewBuilder _ transform: (Self) -> Content) -> Content {
         transform(self)
+    }
+}
+
+// Tapping the title opens the switcher
+private struct JournalTitleMenu<Menu: View>: ViewModifier {
+    let isEnabled: Bool
+    @ViewBuilder let menu: Menu
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.toolbarTitleMenu { menu }
+        } else {
+            content
+        }
     }
 }
