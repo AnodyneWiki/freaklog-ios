@@ -17,6 +17,17 @@ struct FormulationsScreen: View {
         } label: {
           FormulationRow(formulation: formulation).foregroundColor(.primary)
         }
+        // Asks from the row that was swiped
+        .confirmationDialog(
+          deletionCandidates.count == 1 ? "Delete Formulation?" : "Delete Formulations?",
+          isPresented: Binding(
+            get: { confirmsDeletion && deletionCandidates.first == formulation },
+            set: { if !$0 { confirmsDeletion = false } }
+          ),
+          titleVisibility: .visible
+        ) {
+          Button("Delete", role: .destructive, action: deleteSelectedFormulations)
+        }
       }
       .onDelete { offsets in
         deletionCandidates = offsets.map { filteredFormulations[$0] }
@@ -43,13 +54,6 @@ struct FormulationsScreen: View {
       }
     }
     .navigationTitle("Formulations")
-    .confirmationDialog(
-      deletionCandidates.count == 1 ? "Delete Formulation?" : "Delete Formulations?",
-      isPresented: $confirmsDeletion,
-      titleVisibility: .visible
-    ) {
-      Button("Delete", role: .destructive, action: deleteSelectedFormulations)
-    }
     .alert("Couldn’t Delete Formulations", isPresented: $showsDeletionError) {
       Button("OK", role: .cancel) {}
     } message: {

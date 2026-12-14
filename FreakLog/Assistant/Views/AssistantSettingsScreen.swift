@@ -134,6 +134,20 @@ struct AssistantProviderScreen: View {
           Button("Delete Provider", role: .destructive) {
             isConfirmingDelete = true
           }
+          // Asks from the button
+          .confirmationDialog("Delete \(profile.name)?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+              do {
+                try AssistantProfileStore.delete(profile.id)
+                dismiss()
+              } catch {
+                storageError = error.localizedDescription
+              }
+            }
+            Button("Cancel", role: .cancel) { }
+          } message: {
+            Text("The provider and its API key are removed from this device.")
+          }
         }
       }
     }
@@ -166,19 +180,6 @@ struct AssistantProviderScreen: View {
     .onDisappear { clearConnectionTest() }
     .onChange(of: profile.preset) { [oldPreset = profile.preset] preset in
       apply(preset, replacing: oldPreset)
-    }
-    .confirmationDialog("Delete \(profile.name)?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
-      Button("Delete", role: .destructive) {
-        do {
-          try AssistantProfileStore.delete(profile.id)
-          dismiss()
-        } catch {
-          storageError = error.localizedDescription
-        }
-      }
-      Button("Cancel", role: .cancel) { }
-    } message: {
-      Text("The provider and its API key are removed from this device.")
     }
   }
 

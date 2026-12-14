@@ -110,20 +110,6 @@ struct EditCustomRoaView: View {
       }
       Button("OK", role: .cancel) {}
     }
-    .confirmationDialog(
-      "Replace the data of this route?",
-      isPresented: Binding(get: { pendingCopy != nil }, set: { if !$0 { pendingCopy = nil } }),
-      titleVisibility: .visible,
-      presenting: pendingCopy
-    ) { source in
-      Button("Copy \(source.title)", role: .destructive) { copy(source) }
-    } message: { source in
-      if source.isDoseOnly {
-        Text("The dose entered here is replaced with AnodyneWiki's \(source.route.rawValue) dose. Durations stay.")
-      } else {
-        Text("The dose and duration entered here are replaced with those of \(source.route.rawValue).")
-      }
-    }
   }
 
   // MARK: - Copy Section
@@ -162,6 +148,21 @@ struct EditCustomRoaView: View {
         copy(source)
       } else {
         pendingCopy = source
+      }
+    }
+    // Asks from the button
+    .confirmationDialog(
+      "Replace the data of this route?",
+      isPresented: Binding(get: { pendingCopy?.id == source.id }, set: { if !$0 { pendingCopy = nil } }),
+      titleVisibility: .visible,
+      presenting: pendingCopy
+    ) { pending in
+      Button("Copy \(pending.title)", role: .destructive) { copy(pending) }
+    } message: { pending in
+      if pending.isDoseOnly {
+        Text("The dose entered here is replaced with AnodyneWiki's \(pending.route.rawValue) dose. Durations stay.")
+      } else {
+        Text("The dose and duration entered here are replaced with those of \(pending.route.rawValue).")
       }
     }
   }

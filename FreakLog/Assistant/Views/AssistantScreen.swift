@@ -32,6 +32,22 @@ struct AssistantScreen: View {
       .toolbar {
         ToolbarItem(placement: .principal) {
           modelMenu
+            // Asks from the menu the provider was chosen in
+            .confirmationDialog(
+              "Switch to \(profileToSwitchTo?.name ?? "")?",
+              isPresented: Binding(get: { profileToSwitchTo != nil }, set: { if !$0 { profileToSwitchTo = nil } }),
+              titleVisibility: .visible)
+            {
+              Button("Switch and Start a New Chat") {
+                if let profile = profileToSwitchTo {
+                  followsLatest = true
+                  chat.switchProfile(to: profile.id)
+                }
+              }
+              Button("Cancel", role: .cancel) { }
+            } message: {
+              Text("Switching providers starts a new conversation.")
+            }
         }
         ToolbarItem(placement: .navigationBarLeading) {
           Button {
@@ -51,6 +67,7 @@ struct AssistantScreen: View {
           }
           .accessibilityLabel("New Chat")
           .disabled(!chat.hasQuestions)
+          .modifier(NewChatConfirmation(isPresented: $confirmsNewChat, startNewChat: startNewChat))
         }
       }
       .navigationDestination(for: GlobalNavigationDestination.self) { destination in
@@ -65,31 +82,6 @@ struct AssistantScreen: View {
       } message: {
         Text(noteSaveError ?? "")
       }
-      .confirmationDialog(
-        "Switch to \(profileToSwitchTo?.name ?? "")?",
-        isPresented: Binding(get: { profileToSwitchTo != nil }, set: { if !$0 { profileToSwitchTo = nil } }),
-        titleVisibility: .visible)
-      {
-        Button("Switch and Start a New Chat") {
-          if let profile = profileToSwitchTo {
-            followsLatest = true
-            chat.switchProfile(to: profile.id)
-          }
-        }
-        Button("Cancel", role: .cancel) { }
-      } message: {
-        Text("Switching providers starts a new conversation.")
-      }
-      .confirmationDialog("Start a new chat?", isPresented: $confirmsNewChat, titleVisibility: .visible) {
-        Button("Start New Chat", role: .destructive) {
-          draft = ""
-          followsLatest = true
-          chat.start()
-        }
-        Button("Cancel", role: .cancel) {}
-      } message: {
-        Text("Starting a new chat replaces this conversation and applies your current Assistant settings.")
-      }
     }
     .onChange(of: isAssistantEnabled) { enabled in
       if !enabled { dismiss() }
@@ -98,11 +90,18 @@ struct AssistantScreen: View {
   }
 
   @AppStorage(PersistenceController.isAssistantEnabledKey) private var isAssistantEnabled = false
+
+  private func startNewChat() {
+    draft = ""
+    followsLatest = true
+    chat.start()
+  }
   @StateObject private var chat: AssistantChat
   @Environment(\.dismiss) private var dismiss
   @State private var noteSaveError: String?
   @State private var draft = ""
   @State private var confirmsNewChat = false
+  @State private var confirmsNewChatFromInput = false
   @State private var profileToSwitchTo: AssistantProfile?
   @State private var path = NavigationPath()
   @State private var followsLatest = true
@@ -302,7 +301,8 @@ struct AssistantScreen: View {
         VStack(alignment: .leading, spacing: 4) {
           Text("Assistant settings changed. Start a new chat to use them.")
             .foregroundStyle(.secondary)
-          Button("Start New Chat") { confirmsNewChat = true }
+          Button("Start New Chat") { confirmsNewChatFromInput = true }
+            .modifier(NewChatConfirmation(isPresented: $confirmsNewChatFromInput, startNewChat: startNewChat))
         }
         .font(.footnote)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -504,6 +504,21 @@ private extension View {
       self
     } else {
       assistantTapTarget()
+    }
+  }
+}
+
+// Asks before replacing the conversation, from the button that starts a new chat
+private struct NewChatConfirmation: ViewModifier {
+  @Binding var isPresented: Bool
+  let startNewChat: () -> Void
+
+  func body(content: Content) -> some View {
+    content.confirmationDialog("Start a new chat?", isPresented: $isPresented, titleVisibility: .visible) {
+      Button("Start New Chat", role: .destructive, action: startNewChat)
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text("Starting a new chat replaces this conversation and applies your current Assistant settings.")
     }
   }
 }

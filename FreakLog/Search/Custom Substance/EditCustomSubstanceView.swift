@@ -83,22 +83,6 @@ struct EditCustomSubstanceView: View {
       }
     }
     .scrollDismissesKeyboard(.interactively)
-    .confirmationDialog(
-      "Are you sure you want to delete this substance?",
-      isPresented: $isShowingConfirmation
-    ) {
-      Button("Delete Substance", role: .destructive) {
-        dismiss()
-        let name = customSubstance.nameUnwrapped
-        PersistenceController.shared.viewContext.delete(customSubstance)
-        // Its display name and categories go too, unless they belong to a PsychonautWiki substance of that name
-        if SubstanceRepo.shared.getSubstance(name: name) == nil {
-          PersistenceController.shared.setSubstanceOverride(for: name, displayName: nil, categories: nil)
-        }
-        PersistenceController.shared.saveViewContext()
-      }
-      Button("Cancel", role: .cancel) {}
-    }
     .interactiveDismissDisabled(hasChanges)
     .navigationBarBackButtonHidden(hasChanges)
     .alert("Couldn't save substance changes", isPresented: $isShowingSaveError) {
@@ -121,6 +105,23 @@ struct EditCustomSubstanceView: View {
           Label("Delete", systemImage: "trash")
         }
         .foregroundColor(.red)
+        // Asks from the button
+        .confirmationDialog(
+          "Are you sure you want to delete this substance?",
+          isPresented: $isShowingConfirmation
+        ) {
+          Button("Delete Substance", role: .destructive) {
+            dismiss()
+            let name = customSubstance.nameUnwrapped
+            PersistenceController.shared.viewContext.delete(customSubstance)
+            // Its display name and categories go too, unless they belong to a PsychonautWiki substance of that name
+            if SubstanceRepo.shared.getSubstance(name: name) == nil {
+              PersistenceController.shared.setSubstanceOverride(for: name, displayName: nil, categories: nil)
+            }
+            PersistenceController.shared.saveViewContext()
+          }
+          Button("Cancel", role: .cancel) {}
+        }
       }
     }
     .navigationTitle(customSubstance.nameUnwrapped)
@@ -238,6 +239,11 @@ private struct CustomSubstanceMergeReview: View {
         }
         Section {
           Button("Merge Substances", role: .destructive) { isConfirming = true }
+            // Asks from the button
+            .confirmationDialog("Combine these substances?", isPresented: $isConfirming, titleVisibility: .visible) {
+              Button("Merge Substances", role: .destructive, action: merge)
+              Button("Cancel", role: .cancel) {}
+            }
         } footer: {
           Text("The journal will use one substance name. Recorded amounts and units stay as entered.")
         }
@@ -256,10 +262,6 @@ private struct CustomSubstanceMergeReview: View {
       } catch {
         failure = error.localizedDescription
       }
-    }
-    .confirmationDialog("Combine these substances?", isPresented: $isConfirming, titleVisibility: .visible) {
-      Button("Merge Substances", role: .destructive, action: merge)
-      Button("Cancel", role: .cancel) {}
     }
   }
 

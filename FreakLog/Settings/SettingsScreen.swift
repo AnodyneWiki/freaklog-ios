@@ -307,6 +307,12 @@ private struct JournalDataSettings: View {
                     Label("Delete Journal Data…", systemImage: "trash")
                 }
                 .disabled(viewModel.isPreparingImport || viewModel.isApplyingImport)
+                // Asks from the button
+                .confirmationDialog("Delete Journal Data?", isPresented: $isConfirmingDeletion, titleVisibility: .visible) {
+                    Button("Delete", role: .destructive, action: viewModel.deleteEverything)
+                } message: {
+                    Text("This will delete your journal and its on-device recovery copies.")
+                }
             }
         }
         .navigationTitle("Journal Data")
@@ -327,11 +333,6 @@ private struct JournalDataSettings: View {
             JournalImportDetails(viewModel: viewModel)
         }
         .onAppear(perform: viewModel.refreshRecoveryCopies)
-        .confirmationDialog("Delete Journal Data?", isPresented: $isConfirmingDeletion, titleVisibility: .visible) {
-            Button("Delete", role: .destructive, action: viewModel.deleteEverything)
-        } message: {
-            Text("This will delete your journal and its on-device recovery copies.")
-        }
     }
 
     private func chooseFile(for purpose: SettingsScreen.ImportPurpose) {
@@ -489,6 +490,15 @@ private struct JournalImportReview: View {
                         Button(viewModel.importError == nil ? "Replace Journal" : "Try Again", role: .destructive) {
                             isConfirmingReplacement = true
                         }
+                        // Asks from the button
+                        .confirmationDialog("Replace Journal?", isPresented: $isConfirmingReplacement, titleVisibility: .visible) {
+                            Button("Replace Journal", role: .destructive) {
+                                viewModel.importFile(
+                                    review, removeWebhookMessages: removeWebhookMessages, saveRecoveryCopy: saveRecoveryCopy)
+                            }
+                        } message: {
+                            Text(replacementImpact)
+                        }
                     }
                 }
             }
@@ -499,14 +509,6 @@ private struct JournalImportReview: View {
                 ToolbarItem(placement: .cancellationAction) {
                     CancelButton { dismiss() }.disabled(viewModel.isApplyingImport)
                 }
-            }
-            .confirmationDialog("Replace Journal?", isPresented: $isConfirmingReplacement, titleVisibility: .visible) {
-                Button("Replace Journal", role: .destructive) {
-                    viewModel.importFile(
-                        review, removeWebhookMessages: removeWebhookMessages, saveRecoveryCopy: saveRecoveryCopy)
-                }
-            } message: {
-                Text(replacementImpact)
             }
         }
         .interactiveDismissDisabled(viewModel.isApplyingImport)

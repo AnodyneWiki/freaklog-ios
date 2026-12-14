@@ -416,6 +416,21 @@ struct ExperienceScreen: View {
                     showsAddIngestion: !showsAddFab,
                     addIngestion: addIngestion
                 )
+                // Asks from the menu it was chosen in
+                .confirmationDialog(
+                    "Delete Experience?",
+                    isPresented: $isShowingDeleteConfirmation,
+                    titleVisibility: .visible,
+                    actions: {
+                        Button("Delete", role: .destructive) {
+                            delete()
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    },
+                    message: {
+                        Text("This will also delete all of its ingestions.")
+                    }
+                )
             }
         }
         .observeExperienceTimeline(experience)
@@ -424,20 +439,6 @@ struct ExperienceScreen: View {
             isEnabled: isShowingHeartRate,
             phase: $heartRatePhase,
             reloadCount: heartRateReloadCount
-        )
-        .confirmationDialog(
-            "Delete Experience?",
-            isPresented: $isShowingDeleteConfirmation,
-            titleVisibility: .visible,
-            actions: {
-                Button("Delete", role: .destructive) {
-                    delete()
-                }
-                Button("Cancel", role: .cancel) {}
-            },
-            message: {
-                Text("This will also delete all of its ingestions.")
-            }
         )
     }
 

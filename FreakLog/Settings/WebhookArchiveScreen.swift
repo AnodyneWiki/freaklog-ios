@@ -3,13 +3,13 @@ import SwiftUI
 
 struct WebhookArchiveScreen: View {
     @EnvironmentObject private var toastViewModel: ToastViewModel
-    
+
     @FetchRequest(fetchRequest: PersistenceController.archivedWebhookPresetsRequest(), animation: .default)
     private var archivedPresets: FetchedResults<WebhookPreset>
-    
+
     @State private var presetToDelete: WebhookPreset?
     @State private var showingDeleteConfirmation = false
-    
+
     var body: some View {
         Group {
             if archivedPresets.isEmpty {
@@ -52,37 +52,41 @@ struct WebhookArchiveScreen: View {
                                 Label("Delete", systemImage: "trash")
                             }
                         }
+                        // Asks from the row that was swiped
+                        .confirmationDialog(
+                            "Delete Webhook?",
+                            isPresented: Binding(
+                                get: { showingDeleteConfirmation && presetToDelete == preset },
+                                set: { showingDeleteConfirmation = $0 }
+                            ),
+                            presenting: presetToDelete
+                        ) { preset in
+                            Button("Delete Preset Only", role: .destructive) {
+                                deletePreset(preset, deleteMessages: false)
+                            }
+
+                            Button("Delete & Cleanup Messages", role: .destructive) {
+                                deletePreset(preset, deleteMessages: true)
+                            }
+
+                            Button("Cancel", role: .cancel) {
+                                presetToDelete = nil
+                            }
+                        } message: { preset in
+                            Text("Do you want to permanently delete \"\(preset.nameUnwrapped)\"? You can also choose to delete all messages sent by this webhook.")
+                        }
                     }
                 }
             }
         }
         .navigationTitle("Archive")
-        .confirmationDialog(
-            "Delete Webhook?",
-            isPresented: $showingDeleteConfirmation,
-            presenting: presetToDelete
-        ) { preset in
-            Button("Delete Preset Only", role: .destructive) {
-                deletePreset(preset, deleteMessages: false)
-            }
-            
-            Button("Delete & Cleanup Messages", role: .destructive) {
-                deletePreset(preset, deleteMessages: true)
-            }
-            
-            Button("Cancel", role: .cancel) {
-                presetToDelete = nil
-            }
-        } message: { preset in
-            Text("Do you want to permanently delete \"\(preset.nameUnwrapped)\"? You can also choose to delete all messages sent by this webhook.")
-        }
     }
-    
+
     private func restorePreset(_ preset: WebhookPreset) {
         preset.isArchived = false
         PersistenceController.shared.saveViewContext()
     }
-    
+
     private func deletePreset(_ preset: WebhookPreset, deleteMessages: Bool) {
         Task {
             do {
