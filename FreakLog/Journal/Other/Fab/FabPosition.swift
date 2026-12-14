@@ -14,7 +14,9 @@ struct FabPosition<Screen: View, Button: View>: View {
     var body: some View {
         ZStack(alignment: alignment) {
             screen
-            button.padding(20)
+            // The buttons are stacked 12 apart
+            GlassGroup(spacing: 12) { button }
+                .padding(20)
         }
     }
 }
