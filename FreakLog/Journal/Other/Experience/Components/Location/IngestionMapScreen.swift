@@ -55,13 +55,14 @@ private struct JournalMapScreen: View {
                     .tint(.primary)
                 }
             }
-        } controls: {
-            VStack(spacing: 8) {
+        }
+        // The map speaks for itself, so its title's place holds the controls, in the system's glass like the back button
+        .toolbarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
                 MapStyleButton(style: $style)
                 TimeRangeMenu(timeRange: $timeRange, interval: interval)
             }
-            .padding(8)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
         }
     }
 }
@@ -81,8 +82,6 @@ private struct ExperienceMapScreen: View {
                     )
                 }
             }
-        } controls: {
-            EmptyView()
         }
         .navigationTitle(experience.titleUnwrapped)
         .observeExperienceTimeline(experience)
@@ -91,12 +90,11 @@ private struct ExperienceMapScreen: View {
 
 // A full screen map whose selected place shows what happened there in a sheet, like a place card in Maps. The sheet
 // is hidden to open something from it, and comes back with the map.
-private struct PlacesMap<Details: View, Controls: View>: View {
+private struct PlacesMap<Details: View>: View {
     let places: [IngestionMapPlace]
     let style: IngestionMapStyle
     // Sections about a place
     @ViewBuilder let details: (IngestionMapPlace, _ open: @escaping (GlobalNavigationDestination) -> Void) -> Details
-    @ViewBuilder let controls: () -> Controls
 
     @State private var position = MapCameraPosition.automatic
     @State private var visibleRegion: MKCoordinateRegion?
@@ -121,14 +119,6 @@ private struct PlacesMap<Details: View, Controls: View>: View {
             self.metersPerPoint = metersPerPoint
         }
         .ignoresSafeArea()
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            HStack {
-                Spacer()
-                controls()
-                    .padding(.trailing, 16)
-            }
-            .padding(.bottom, 16)
-        }
         .overlay {
             if places.isEmpty {
                 ContentUnavailableView(
