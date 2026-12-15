@@ -114,15 +114,9 @@ struct IngestionMap: View {
             Map(position: $position, interactionModes: isInteractive ? .all : [], selection: selection) {
                 if style == .pins {
                     ForEach(places) { place in
-                        if place.ingestions.count > 1 {
-                            Marker(place.name, monogram: Text(place.ingestions.count, format: .number), coordinate: place.coordinate)
-                                .tint(place.color)
-                                .tag(place.id)
-                        } else {
-                            Marker(place.name, systemImage: "pills.fill", coordinate: place.coordinate)
-                                .tint(place.color)
-                                .tag(place.id)
-                        }
+                        Marker(place.name, coordinate: place.coordinate)
+                            .tint(place.color)
+                            .tag(place.id)
                     }
                 }
             }
