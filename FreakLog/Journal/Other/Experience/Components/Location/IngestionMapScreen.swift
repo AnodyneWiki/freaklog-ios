@@ -35,15 +35,7 @@ private struct JournalMapScreen: View {
         let interval = timeRange.interval(earliest: ingestions.map(\.timeUnwrapped).min())
         let places = IngestionMapPlace.places(from: ingestions.filter { interval.contains($0.timeUnwrapped) })
         PlacesMap(places: places, style: style) {
-            VStack(spacing: 8) {
-                Picker("Map Style", selection: $style) {
-                    ForEach(IngestionMapStyle.allCases) { style in
-                        Text(style.title).tag(style)
-                    }
-                }
-                .pickerStyle(.segmented)
-                TimeRangePicker(value: $timeRange, interval: interval)
-            }
+            MapControls(style: $style, timeRange: $timeRange, interval: interval)
         } details: { place, open in
             let experiences = place.ingestions.compactMap(\.experience).uniqued()
                 .sorted { $0.sortDateUnwrapped > $1.sortDateUnwrapped }
@@ -66,7 +58,8 @@ private struct JournalMapScreen: View {
                 }
             }
         }
-        .navigationTitle("Map")
+        // The map speaks for itself
+        .toolbarTitleDisplayMode(.inline)
     }
 }
 
@@ -119,19 +112,22 @@ private struct PlacesMap<Controls: View, Details: View>: View {
             ? IngestionMapPlace.pins(of: places, metersPerPoint: metersPerPoint).first { $0.id == selectedID }
             ?? places.first { $0.id == selectedID }
             : nil
-        IngestionMap(places: places, style: style, position: $position, selection: $selectedID) { region, metersPerPoint in
-            visibleRegion = region
-            self.metersPerPoint = metersPerPoint
-        }
-        .ignoresSafeArea(edges: .bottom)
-        .safeAreaInset(edge: .top) {
-            if Controls.self != EmptyView.self {
+        let isSheetShown = selected != nil && !isAway
+        ZStack(alignment: .bottomTrailing) {
+            IngestionMap(places: places, style: style, position: $position, selection: $selectedID) { region, metersPerPoint in
+                visibleRegion = region
+                self.metersPerPoint = metersPerPoint
+            }
+            .ignoresSafeArea()
+            // In the corner above the tab bar, like the buttons of Maps; the place sheet covers them
+            if !isSheetShown {
                 controls
-                    .padding(.horizontal)
-                    .padding(.vertical, 8)
-                    .background(.bar)
+                    .padding(.bottom, 8)
+                    .padding(.trailing)
+                    .transition(.opacity)
             }
         }
+        .animation(.default, value: isSheetShown)
         .overlay {
             if places.isEmpty {
                 ContentUnavailableView(
@@ -145,9 +141,9 @@ private struct PlacesMap<Controls: View, Details: View>: View {
             }
         }
         // The sheet covers the tab bar, which would show through it
-        .toolbar(selected != nil && !isAway ? .hidden : .automatic, for: .tabBar)
+        .toolbar(isSheetShown ? .hidden : .automatic, for: .tabBar)
         .sheet(isPresented: Binding {
-            selected != nil && !isAway
+            isSheetShown
         } set: { isPresented in
             if !isPresented, !isAway {
                 selectedID = nil
@@ -210,6 +206,88 @@ private struct PlacesMap<Controls: View, Details: View>: View {
     private func open(_ destination: GlobalNavigationDestination) {
         isAway = true
         Navigator.shared.openInCurrentTab(destination)
+    }
+}
+
+// The map style and the time range, floating over the map in the corner like the buttons of Maps
+private struct MapControls: View {
+    @Binding var style: IngestionMapStyle
+    @Binding var timeRange: TimeRange
+    // What is shown now, to start choosing dates from
+    let interval: DateInterval
+
+    @State private var isChoosingDates = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // Switches between pins and the heatmap, showing which one is on
+            Button {
+                style = style == .pins ? .heatmap : .pins
+            } label: {
+                Image(systemName: style.systemImage)
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Map Style")
+            .accessibilityValue(style.title)
+            .accessibilityHint(style == .pins ? "Shows the heatmap" : "Shows the pins")
+            Divider()
+                .frame(width: 28)
+            Menu {
+                Picker("Time Range", selection: presetSelection) {
+                    ForEach(TimeRange.presets, id: \.self) { range in
+                        Text(range.title).tag(Optional(range))
+                    }
+                }
+                Button("Choose Dates…", systemImage: "calendar") {
+                    isChoosingDates = true
+                }
+            } label: {
+                Group {
+                    if timeRange.isCustom {
+                        Image(systemName: "calendar")
+                    } else {
+                        Text(timeRange.label)
+                            .font(.footnote.weight(.semibold))
+                            .minimumScaleFactor(0.7)
+                    }
+                }
+                .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Time Range")
+            .accessibilityValue(timeRange.title)
+        }
+        .foregroundStyle(.primary)
+        .modifier(MapControlsBackground())
+        .sheet(isPresented: $isChoosingDates) {
+            ChooseDatesScreen(interval: interval) { range in
+                withAnimation { timeRange = range }
+            }
+        }
+    }
+
+    // Chosen dates select no preset
+    private var presetSelection: Binding<TimeRange?> {
+        Binding {
+            timeRange.isCustom ? nil : timeRange
+        } set: { range in
+            if let range {
+                withAnimation { timeRange = range }
+            }
+        }
+    }
+}
+
+// Glass on iOS 26, a material capsule with a shadow before
+private struct MapControlsBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.interactive(), in: .capsule)
+        } else {
+            content
+                .background(.regularMaterial, in: Capsule())
+                .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
+        }
     }
 }
 

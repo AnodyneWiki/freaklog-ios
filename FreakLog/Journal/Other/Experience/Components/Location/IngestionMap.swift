@@ -170,6 +170,13 @@ enum IngestionMapStyle: String, CaseIterable, Identifiable {
         case .heatmap: "Heatmap"
         }
     }
+
+    var systemImage: String {
+        switch self {
+        case .pins: "mappin.and.ellipse"
+        case .heatmap: "flame"
+        }
+    }
 }
 
 extension MKCoordinateRegion {
@@ -200,100 +207,258 @@ extension MapCameraPosition {
     }
 }
 
-// Places as pins, which can be selected, or as a heatmap of how many ingestions were at each
-struct IngestionMap: View {
+// Places as pins, which can be selected, or as a heatmap of how many ingestions were at each. Both are drawn on one
+// muted MapKit map, so switching between them keeps the map where it is; SwiftUI's Map can't draw the heatmap.
+struct IngestionMap: UIViewRepresentable {
     let places: [IngestionMapPlace]
     var style: IngestionMapStyle = .pins
+    // Where to show: set it to move the map, and the map sets it to its camera after it was moved
     @Binding var position: MapCameraPosition
     var selection: Binding<String?> = .constant(nil)
     var isInteractive = true
-    // Where the pins are after they stopped moving, and the meters one point on screen covers there
+    // Where the map is after it stopped moving, and the meters one point on screen covers there
     var onCameraChange: (_ region: MKCoordinateRegion, _ metersPerPoint: Double) -> Void = { _, _ in }
 
-    // Where the pins were when they last stopped moving, so the heatmap starts there
-    @State private var pinsCamera: MapCamera?
-    // Which places share a pin at the map's zoom, worked out while it moves; the pins only change with them
-    @State private var groups: [[Int]]?
-    @State private var pins: [IngestionMapPlace] = []
-    // The area pins are drawn in: what the map shows and as much again on every side, so that zoomed in, the map
-    // only has the pins around it to update, and it only changes when the map leaves it or zooms in a lot
-    @State private var drawnArea: MKMapRect?
-    // Changes that don't need the pins drawn again, so they aren't state the view depends on
-    @State private var camera = CameraTracking()
-    @State private var width: Double = 0
-
-    final class CameraTracking {
-        // The distance the pins were last grouped within
-        var groupedWithin: CLLocationDistance?
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
     }
 
-    var body: some View {
-        switch style {
-        case .pins:
-            Map(position: $position, interactionModes: isInteractive ? .all : [], selection: selection) {
-                ForEach(drawnPins) { place in
-                    Marker(place.name, coordinate: place.coordinate)
-                        .tint(place.color.swiftUIColor)
-                        .tag(place.id)
+    func makeUIView(context: Context) -> MKMapView {
+        let mapView = MKMapView()
+        let configuration = MKStandardMapConfiguration(emphasisStyle: .muted)
+        configuration.pointOfInterestFilter = .excludingAll
+        mapView.preferredConfiguration = configuration
+        mapView.isUserInteractionEnabled = isInteractive
+        mapView.showsCompass = isInteractive
+        mapView.delegate = context.coordinator
+        mapView.register(MKMarkerAnnotationView.self, forAnnotationViewWithReuseIdentifier: Coordinator.markerIdentifier)
+        return mapView
+    }
+
+    func updateUIView(_ mapView: MKMapView, context: Context) {
+        let coordinator = context.coordinator
+        coordinator.parent = self
+        coordinator.show(places, style: style, in: mapView)
+        coordinator.select(selection.wrappedValue, in: mapView)
+
+        let target: Target? = if let camera = position.camera {
+            .camera(camera)
+        } else if let region = position.region {
+            .region(region)
+        } else {
+            MKCoordinateRegion(fitting: places.map(\.coordinate)).map { .region($0) }
+        }
+        guard let target, target.key != coordinator.shownKey else { return }
+        coordinator.shownKey = target.key
+        let isAnimated = coordinator.hasShownTarget && context.transaction.animation != nil
+        coordinator.hasShownTarget = true
+        switch target {
+        case let .camera(camera):
+            mapView.setCamera(
+                MKMapCamera(
+                    lookingAtCenter: camera.centerCoordinate,
+                    fromDistance: camera.distance,
+                    pitch: camera.pitch,
+                    heading: camera.heading
+                ),
+                animated: isAnimated
+            )
+        case let .region(region):
+            mapView.setVisibleMapRect(MKMapRect(region), animated: isAnimated)
+        }
+    }
+
+    enum Target {
+        case camera(MapCamera)
+        case region(MKCoordinateRegion)
+
+        // To tell whether the map already shows it
+        var key: String {
+            switch self {
+            case let .camera(camera):
+                let center = camera.centerCoordinate
+                return "camera \(center.latitude) \(center.longitude) \(camera.distance) \(camera.heading) \(camera.pitch)"
+            case let .region(region):
+                let center = region.center, span = region.span
+                return "region \(center.latitude) \(center.longitude) \(span.latitudeDelta) \(span.longitudeDelta)"
+            }
+        }
+    }
+
+    // A pin: one place, or several that would cover each other at this zoom
+    final class PlaceAnnotation: NSObject, MKAnnotation {
+        let pin: IngestionMapPlace
+        let coordinate: CLLocationCoordinate2D
+        let title: String?
+
+        init(_ pin: IngestionMapPlace) {
+            self.pin = pin
+            coordinate = pin.coordinate
+            title = pin.name
+        }
+
+        // Pins look the same when this is
+        var look: String {
+            "\(pin.id) \(pin.name) \(pin.color.rawValue)"
+        }
+    }
+
+    final class Coordinator: NSObject, MKMapViewDelegate {
+        static let markerIdentifier = "place"
+
+        var parent: IngestionMap?
+        var shownKey: String?
+        var hasShownTarget = false
+        private let overlay = HeatmapOverlay()
+        private let renderer: HeatmapRenderer
+        private var places: [IngestionMapPlace] = []
+        private var placeKeys: [String]?
+        private var style: IngestionMapStyle?
+        // The pins at the map's zoom; places are grouped again only when the distance they are grouped within changed
+        // noticeably, and pins only change when the groups do
+        private var groupedWithin: CLLocationDistance?
+        private var groups: [[Int]]?
+        private var annotations: [String: PlaceAnnotation] = [:]
+        // While the map is changed to match the selection, so it isn't reported back
+        private var isSelecting = false
+
+        override init() {
+            renderer = HeatmapRenderer(overlay: overlay)
+        }
+
+        func show(_ places: [IngestionMapPlace], style: IngestionMapStyle, in mapView: MKMapView) {
+            let keys = places.map { "\($0.id) \($0.ingestions.count) \($0.color.rawValue)" }
+            let placesChanged = keys != placeKeys
+            if placesChanged {
+                placeKeys = keys
+                self.places = places
+                renderer.setPoints(
+                    IngestionHeatmap.points(of: places),
+                    metersPerMapPoint: IngestionHeatmap.metersPerMapPoint(around: places)
+                )
+            }
+            if style != self.style {
+                self.style = style
+                switch style {
+                case .pins:
+                    mapView.removeOverlay(overlay)
+                    updatePins(in: mapView, force: true)
+                case .heatmap:
+                    mapView.removeAnnotations(Array(annotations.values))
+                    annotations = [:]
+                    mapView.addOverlay(overlay, level: .aboveRoads)
+                }
+            } else if placesChanged, style == .pins {
+                updatePins(in: mapView, force: true)
+            }
+        }
+
+        func select(_ id: String?, in mapView: MKMapView) {
+            let selected = mapView.selectedAnnotations.compactMap { $0 as? PlaceAnnotation }.first
+            guard selected?.pin.id != id else { return }
+            isSelecting = true
+            defer { isSelecting = false }
+            if let id, let annotation = annotations[id] {
+                mapView.selectAnnotation(annotation, animated: true)
+            } else if let selected {
+                mapView.deselectAnnotation(selected, animated: true)
+            }
+        }
+
+        private func updatePins(in mapView: MKMapView, force: Bool = false) {
+            guard style == .pins, mapView.bounds.width > 0 else { return }
+            let distance = IngestionMapPlace.pinMergeMeters(metersPerPoint: metersPerPoint(of: mapView))
+            if !force, let groupedWithin, abs(distance / groupedWithin - 1) < 0.05 {
+                return
+            }
+            groupedWithin = distance
+            let groups = IngestionMapPlace.pinGroups(of: places, within: distance)
+            guard force || groups != self.groups else { return }
+            self.groups = groups
+            let pins = IngestionMapPlace.pins(of: places, groups: groups).map(PlaceAnnotation.init)
+            // Only pins that changed are replaced, and the selected one stays selected
+            let selectedID = (mapView.selectedAnnotations.first as? PlaceAnnotation)?.pin.id
+            let wanted = Dictionary(pins.map { ($0.look, $0) }) { first, _ in first }
+            let stale = annotations.values.filter { wanted[$0.look] == nil }
+            let kept = Set(annotations.values.map(\.look))
+            let added = pins.filter { !kept.contains($0.look) }
+            mapView.removeAnnotations(stale)
+            mapView.addAnnotations(added)
+            annotations = Dictionary(
+                pins.map { pin in (pin.pin.id, annotations[pin.pin.id].flatMap { $0.look == pin.look ? $0 : nil } ?? pin) }
+            ) { first, _ in first }
+            if let selectedID, let annotation = annotations[selectedID], !mapView.selectedAnnotations.contains(where: { $0 === annotation }) {
+                isSelecting = true
+                mapView.selectAnnotation(annotation, animated: false)
+                isSelecting = false
+            }
+        }
+
+        private func metersPerPoint(of mapView: MKMapView) -> Double {
+            let rect = mapView.visibleMapRect
+            return rect.width / mapView.bounds.width * MKMetersPerMapPointAtLatitude(rect.origin.coordinate.latitude)
+        }
+
+        func mapView(_: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+            overlay === self.overlay ? renderer : MKOverlayRenderer(overlay: overlay)
+        }
+
+        func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+            guard let annotation = annotation as? PlaceAnnotation else { return nil }
+            let view = mapView.dequeueReusableAnnotationView(withIdentifier: Self.markerIdentifier, for: annotation)
+            if let marker = view as? MKMarkerAnnotationView {
+                marker.markerTintColor = Self.muted(UIColor(annotation.pin.color.swiftUIColor))
+                // Every pin shows; they are grouped by the app, not hidden by MapKit
+                marker.displayPriority = .required
+                marker.titleVisibility = .adaptive
+            }
+            return view
+        }
+
+        // Toned down like the muted map, so the pins don't glare on it
+        private static func muted(_ color: UIColor) -> UIColor {
+            UIColor { traits in
+                var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
+                color.resolvedColor(with: traits).getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
+                return UIColor(hue: hue, saturation: saturation * 0.6, brightness: brightness * 0.82, alpha: alpha)
+            }
+        }
+
+        func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
+            updatePins(in: mapView)
+        }
+
+        func mapView(_: MKMapView, didSelect annotation: MKAnnotation) {
+            guard !isSelecting, let annotation = annotation as? PlaceAnnotation else { return }
+            let id = annotation.pin.id
+            DispatchQueue.main.async { [parent] in
+                parent?.selection.wrappedValue = id
+            }
+        }
+
+        func mapView(_ mapView: MKMapView, didDeselect annotation: MKAnnotation) {
+            guard !isSelecting, let annotation = annotation as? PlaceAnnotation else { return }
+            let id = annotation.pin.id
+            DispatchQueue.main.async { [parent] in
+                // Unless another pin was selected instead
+                if parent?.selection.wrappedValue == id, mapView.selectedAnnotations.isEmpty {
+                    parent?.selection.wrappedValue = nil
                 }
             }
-            .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
-            .onMapCameraChange(frequency: .continuous) { context in
-                guard width > 0 else { return }
-                updatePins(metersPerPoint: metersPerPoint(context))
-                updateDrawnArea(shown: context.rect)
-            }
-            .onMapCameraChange(frequency: .onEnd) { context in
-                pinsCamera = context.camera
-                guard width > 0 else { return }
-                onCameraChange(context.region, metersPerPoint(context))
-            }
-            .onChange(of: places.map(\.id)) {
-                groups = camera.groupedWithin.map { IngestionMapPlace.pinGroups(of: places, within: $0) }
-                pins = groups.map { IngestionMapPlace.pins(of: places, groups: $0) } ?? []
-            }
-        case .heatmap:
-            HeatmapMapView(
-                places: places,
-                position: $position,
-                startCamera: position.positionedByUser ? pinsCamera : nil,
-                isInteractive: isInteractive
-            )
-            // Under the bars, like Map
-            .ignoresSafeArea()
         }
-    }
 
-    private func metersPerPoint(_ context: MapCameraUpdateContext) -> Double {
-        context.rect.width / width * MKMetersPerMapPointAtLatitude(context.region.center.latitude)
-    }
-
-    // The pins in the drawn area, and the selected one wherever it is
-    private var drawnPins: [IngestionMapPlace] {
-        let pins = groups == nil ? places : pins
-        guard let drawnArea else { return pins }
-        let selected = selection.wrappedValue
-        return pins.filter { $0.id == selected || drawnArea.contains(MKMapPoint($0.coordinate)) }
-    }
-
-    private func updateDrawnArea(shown: MKMapRect) {
-        if let drawnArea, drawnArea.contains(shown), drawnArea.width < shown.width * 6 {
-            return
+        func mapView(_ mapView: MKMapView, regionDidChangeAnimated _: Bool) {
+            // A map that can't be moved only goes where it is told
+            guard hasShownTarget, mapView.isUserInteractionEnabled, mapView.bounds.width > 0 else { return }
+            let camera = MapCamera(mapView.camera)
+            shownKey = Target.camera(camera).key
+            let region = mapView.region
+            let metersPerPoint = metersPerPoint(of: mapView)
+            DispatchQueue.main.async { [parent] in
+                parent?.position = .camera(camera)
+                parent?.onCameraChange(region, metersPerPoint)
+            }
         }
-        drawnArea = shown.insetBy(dx: -shown.width, dy: -shown.height)
-    }
-
-    // Grouping again only when the distance changed noticeably, which it doesn't zoomed out, where it is capped
-    private func updatePins(metersPerPoint: Double) {
-        let distance = IngestionMapPlace.pinMergeMeters(metersPerPoint: metersPerPoint)
-        if groups != nil, let groupedWithin = camera.groupedWithin, abs(distance / groupedWithin - 1) < 0.05 {
-            return
-        }
-        camera.groupedWithin = distance
-        let groups = IngestionMapPlace.pinGroups(of: places, within: distance)
-        guard groups != self.groups else { return }
-        self.groups = groups
-        pins = IngestionMapPlace.pins(of: places, groups: groups)
     }
 }
 

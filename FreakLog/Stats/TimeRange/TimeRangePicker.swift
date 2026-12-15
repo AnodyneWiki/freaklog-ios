@@ -54,7 +54,7 @@ struct TimeRangePicker: View {
   }
 }
 
-private struct ChooseDatesScreen: View {
+struct ChooseDatesScreen: View {
   let apply: (TimeRange) -> Void
 
   @State private var start: Date

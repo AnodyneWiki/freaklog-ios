@@ -4,8 +4,7 @@ import SwiftUI
 // A heatmap drawn by MapKit as part of the map, the way map heatmap layers usually work: for each tile, every
 // place adds a smooth bump, the sum is divided by the hottest spot at that zoom so that tiles agree, and a color ramp
 // turns it into color. MapKit stretches the drawn tiles while the map moves and draws them again for the new zoom, so
-// the heat stays on the map and below its labels. SwiftUI's Map can't draw custom overlays, so this one is an
-// MKMapView.
+// the heat stays on the map and below its labels. IngestionMap shows it.
 enum IngestionHeatmap {
     // A place in map points (MKMapPoint) with how much it counts
     struct Point: Sendable {
@@ -171,13 +170,13 @@ enum IngestionHeatmap {
 }
 
 // Covers the whole world; what it shows comes from its renderer
-fileprivate final class HeatmapOverlay: NSObject, MKOverlay {
+final class HeatmapOverlay: NSObject, MKOverlay {
     let coordinate = CLLocationCoordinate2D(latitude: 0, longitude: 0)
     let boundingMapRect = MKMapRect.world
 }
 
 // Draws tiles on background threads, so the points and the hottest spot per zoom are behind a lock
-fileprivate final class HeatmapRenderer: MKOverlayRenderer, @unchecked Sendable {
+final class HeatmapRenderer: MKOverlayRenderer, @unchecked Sendable {
     private let lock = NSLock()
     private var points: [IngestionHeatmap.Point] = []
     private var metersPerMapPoint: Double = 1
@@ -239,119 +238,6 @@ fileprivate final class HeatmapRenderer: MKOverlayRenderer, @unchecked Sendable 
         context.scaleBy(x: 1, y: -1)
         context.draw(image, in: CGRect(origin: .zero, size: rect.size))
         context.restoreGState()
-    }
-}
-
-// A muted map with the heatmap of places
-struct HeatmapMapView: UIViewRepresentable {
-    let places: [IngestionMapPlace]
-    // Where to show: set it to move the map, and the map sets it to its camera after it was moved
-    @Binding var position: MapCameraPosition
-    // Where to start when the position is neither a region nor a camera
-    var startCamera: MapCamera?
-    var isInteractive = true
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator()
-    }
-
-    func makeUIView(context: Context) -> MKMapView {
-        let mapView = MKMapView()
-        let configuration = MKStandardMapConfiguration(emphasisStyle: .muted)
-        configuration.pointOfInterestFilter = .excludingAll
-        mapView.preferredConfiguration = configuration
-        mapView.isUserInteractionEnabled = isInteractive
-        mapView.showsCompass = isInteractive
-        mapView.delegate = context.coordinator
-        mapView.addOverlay(context.coordinator.overlay, level: .aboveRoads)
-        return mapView
-    }
-
-    func updateUIView(_ mapView: MKMapView, context: Context) {
-        let coordinator = context.coordinator
-        coordinator.onCameraChange = { camera in
-            position = .camera(camera)
-        }
-        let ids = places.map { "\($0.id) \($0.ingestions.count)" }
-        if ids != coordinator.placeIDs {
-            coordinator.placeIDs = ids
-            coordinator.renderer.setPoints(
-                IngestionHeatmap.points(of: places),
-                metersPerMapPoint: IngestionHeatmap.metersPerMapPoint(around: places)
-            )
-        }
-
-        let target: Target? = if let camera = position.camera {
-            .camera(camera)
-        } else if let region = position.region {
-            .region(region)
-        } else if let startCamera {
-            .camera(startCamera)
-        } else {
-            MKCoordinateRegion(fitting: places.map(\.coordinate)).map { .region($0) }
-        }
-        guard let target, target.key != coordinator.shownKey else { return }
-        coordinator.shownKey = target.key
-        let isAnimated = coordinator.hasShownTarget && context.transaction.animation != nil
-        coordinator.hasShownTarget = true
-        switch target {
-        case let .camera(camera):
-            mapView.setCamera(
-                MKMapCamera(
-                    lookingAtCenter: camera.centerCoordinate,
-                    fromDistance: camera.distance,
-                    pitch: camera.pitch,
-                    heading: camera.heading
-                ),
-                animated: isAnimated
-            )
-        case let .region(region):
-            mapView.setVisibleMapRect(MKMapRect(region), animated: isAnimated)
-        }
-    }
-
-    enum Target {
-        case camera(MapCamera)
-        case region(MKCoordinateRegion)
-
-        // To tell whether the map already shows it
-        var key: String {
-            switch self {
-            case let .camera(camera):
-                let center = camera.centerCoordinate
-                return "camera \(center.latitude) \(center.longitude) \(camera.distance) \(camera.heading) \(camera.pitch)"
-            case let .region(region):
-                let center = region.center, span = region.span
-                return "region \(center.latitude) \(center.longitude) \(span.latitudeDelta) \(span.longitudeDelta)"
-            }
-        }
-    }
-
-    final class Coordinator: NSObject, MKMapViewDelegate {
-        fileprivate let overlay = HeatmapOverlay()
-        fileprivate let renderer: HeatmapRenderer
-        var placeIDs: [String]?
-        var shownKey: String?
-        var hasShownTarget = false
-        var onCameraChange: (MapCamera) -> Void = { _ in }
-
-        override init() {
-            renderer = HeatmapRenderer(overlay: overlay)
-        }
-
-        func mapView(_: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
-            overlay === self.overlay ? renderer : MKOverlayRenderer(overlay: overlay)
-        }
-
-        func mapView(_ mapView: MKMapView, regionDidChangeAnimated _: Bool) {
-            // A map that can't be moved only goes where it is told
-            guard hasShownTarget, mapView.isUserInteractionEnabled else { return }
-            let camera = MapCamera(mapView.camera)
-            shownKey = Target.camera(camera).key
-            DispatchQueue.main.async { [onCameraChange] in
-                onCameraChange(camera)
-            }
-        }
     }
 }
 
