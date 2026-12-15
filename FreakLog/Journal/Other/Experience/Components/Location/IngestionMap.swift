@@ -214,15 +214,24 @@ struct IngestionMap: View {
     @State private var pinsCamera: MapCamera?
     // Which places share a pin at the map's zoom, worked out while it moves; the pins only change with them
     @State private var groups: [[Int]]?
-    @State private var groupedWithin: CLLocationDistance?
     @State private var pins: [IngestionMapPlace] = []
+    // The area pins are drawn in: what the map shows and as much again on every side, so that zoomed in, the map
+    // only has the pins around it to update, and it only changes when the map leaves it or zooms in a lot
+    @State private var drawnArea: MKMapRect?
+    // Changes that don't need the pins drawn again, so they aren't state the view depends on
+    @State private var camera = CameraTracking()
     @State private var width: Double = 0
+
+    final class CameraTracking {
+        // The distance the pins were last grouped within
+        var groupedWithin: CLLocationDistance?
+    }
 
     var body: some View {
         switch style {
         case .pins:
             Map(position: $position, interactionModes: isInteractive ? .all : [], selection: selection) {
-                ForEach(groups == nil ? places : pins) { place in
+                ForEach(drawnPins) { place in
                     Marker(place.name, coordinate: place.coordinate)
                         .tint(place.color.swiftUIColor)
                         .tag(place.id)
@@ -232,6 +241,7 @@ struct IngestionMap: View {
             .onMapCameraChange(frequency: .continuous) { context in
                 guard width > 0 else { return }
                 updatePins(metersPerPoint: metersPerPoint(context))
+                updateDrawnArea(shown: context.rect)
             }
             .onMapCameraChange(frequency: .onEnd) { context in
                 pinsCamera = context.camera
@@ -239,7 +249,7 @@ struct IngestionMap: View {
                 onCameraChange(context.region, metersPerPoint(context))
             }
             .onChange(of: places.map(\.id)) {
-                groups = groupedWithin.map { IngestionMapPlace.pinGroups(of: places, within: $0) }
+                groups = camera.groupedWithin.map { IngestionMapPlace.pinGroups(of: places, within: $0) }
                 pins = groups.map { IngestionMapPlace.pins(of: places, groups: $0) } ?? []
             }
         case .heatmap:
@@ -258,13 +268,28 @@ struct IngestionMap: View {
         context.rect.width / width * MKMetersPerMapPointAtLatitude(context.region.center.latitude)
     }
 
+    // The pins in the drawn area, and the selected one wherever it is
+    private var drawnPins: [IngestionMapPlace] {
+        let pins = groups == nil ? places : pins
+        guard let drawnArea else { return pins }
+        let selected = selection.wrappedValue
+        return pins.filter { $0.id == selected || drawnArea.contains(MKMapPoint($0.coordinate)) }
+    }
+
+    private func updateDrawnArea(shown: MKMapRect) {
+        if let drawnArea, drawnArea.contains(shown), drawnArea.width < shown.width * 6 {
+            return
+        }
+        drawnArea = shown.insetBy(dx: -shown.width, dy: -shown.height)
+    }
+
     // Grouping again only when the distance changed noticeably, which it doesn't zoomed out, where it is capped
     private func updatePins(metersPerPoint: Double) {
         let distance = IngestionMapPlace.pinMergeMeters(metersPerPoint: metersPerPoint)
-        if groups != nil, let groupedWithin, abs(distance / groupedWithin - 1) < 0.05 {
+        if groups != nil, let groupedWithin = camera.groupedWithin, abs(distance / groupedWithin - 1) < 0.05 {
             return
         }
-        groupedWithin = distance
+        camera.groupedWithin = distance
         let groups = IngestionMapPlace.pinGroups(of: places, within: distance)
         guard groups != self.groups else { return }
         self.groups = groups
