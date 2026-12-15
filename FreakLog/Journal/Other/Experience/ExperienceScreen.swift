@@ -344,16 +344,7 @@ struct ExperienceScreen: View {
                 }
                 let locationPlaces = experience.locationPlaces
                 if !locationPlaces.isEmpty {
-                    Section {
-                        LocationSummaryReader(places: locationPlaces) { name in
-                            Label(name ?? "", systemImage: "mappin")
-                        }
-                        if let location = experience.ingestionsSorted.lazy.compactMap(\.location).first {
-                            EditLocationLinkAndMap(experienceLocation: location)
-                        }
-                    } header: {
-                        Text("Location")
-                    }
+                    ExperienceLocationSection(experience: experience, locationPlaces: locationPlaces)
                 }
             }
             .sheet(

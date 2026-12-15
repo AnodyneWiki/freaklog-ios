@@ -124,19 +124,13 @@ extension CLLocationCoordinate2D: @retroactive Identifiable {
 
 struct ExperienceLocationMap: View {
     let coordinate: CLLocationCoordinate2D
-    @State private var region: MKCoordinateRegion
-
-    init(coordinate: CLLocationCoordinate2D) {
-        self.coordinate = coordinate
-        _region = State(initialValue: MKCoordinateRegion(
-            center: coordinate,
-            span: MKCoordinateSpan(latitudeDelta: 0.5, longitudeDelta: 0.5)
-        ))
-    }
 
     var body: some View {
-        Map(coordinateRegion: $region, annotationItems: [coordinate]) {
-            MapMarker(coordinate: $0)
+        Map(initialPosition: .region(MKCoordinateRegion(
+            center: coordinate,
+            span: MKCoordinateSpan(latitudeDelta: 0.5, longitudeDelta: 0.5)
+        ))) {
+            Marker("", coordinate: coordinate)
         }
     }
 }

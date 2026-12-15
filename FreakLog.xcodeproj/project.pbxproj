@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		69190DB36B5DB1C5203AFC50 /* ExperienceLocationSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABBB194AF51CA5E11CFB4C17 /* ExperienceLocationSection.swift */; };
+		3C59F6FE1307508CBA9A63C9 /* IngestionMapScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA050B5D682A03D744F89B2C /* IngestionMapScreen.swift */; };
+		EDF04089C06BF96ABED4F3EE /* IngestionMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 109F2CA7B4E0DC64114F1BCF /* IngestionMap.swift */; };
 		862CF3423A7EE059FCCE30FE /* PlaceAreas.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADC99DB04653CF5020709A79 /* PlaceAreas.swift */; };
 		DC3D4A2E0A5B35B3FC409CCA /* LocationSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C6AA064AD813C8FB9F15A4F /* LocationSummary.swift */; };
 		70839027A6F049A74FCB3981 /* ExperienceLocationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FE264D7DF69165310B6AD65 /* ExperienceLocationTests.swift */; };
@@ -186,7 +189,6 @@
 		EA418A2B2969C36100DEA663 /* ChooseLocationScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA418A2A2969C36100DEA663 /* ChooseLocationScreen.swift */; };
 		EA418A2D296C00BF00DEA663 /* LocationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA418A2C296C00BF00DEA663 /* LocationManager.swift */; };
 		EA418A2F296C03AF00DEA663 /* ExperienceLocation-CoreDataHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA418A2E296C03AF00DEA663 /* ExperienceLocation-CoreDataHelpers.swift */; };
-		EA418A33296C755400DEA663 /* EditLocationLinkAndMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA418A32296C755400DEA663 /* EditLocationLinkAndMap.swift */; };
 		EA418A37296CDEDE00DEA663 /* LockScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA418A36296CDEDE00DEA663 /* LockScreen.swift */; };
 		EA418A39296CEEBD00DEA663 /* Authenticator.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA418A38296CEEBD00DEA663 /* Authenticator.swift */; };
 		EA41C6172956C683000DA021 /* InteractionChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA41C6162956C683000DA021 /* InteractionChecker.swift */; };
@@ -489,6 +491,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		ABBB194AF51CA5E11CFB4C17 /* ExperienceLocationSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperienceLocationSection.swift; sourceTree = "<group>"; };
+		AA050B5D682A03D744F89B2C /* IngestionMapScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionMapScreen.swift; sourceTree = "<group>"; };
+		109F2CA7B4E0DC64114F1BCF /* IngestionMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionMap.swift; sourceTree = "<group>"; };
 		ADC99DB04653CF5020709A79 /* PlaceAreas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceAreas.swift; sourceTree = "<group>"; };
 		7C6AA064AD813C8FB9F15A4F /* LocationSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationSummary.swift; sourceTree = "<group>"; };
 		0FE264D7DF69165310B6AD65 /* ExperienceLocationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperienceLocationTests.swift; sourceTree = "<group>"; };
@@ -652,7 +657,6 @@
 		EA418A2A2969C36100DEA663 /* ChooseLocationScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChooseLocationScreen.swift; sourceTree = "<group>"; };
 		EA418A2C296C00BF00DEA663 /* LocationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationManager.swift; sourceTree = "<group>"; };
 		EA418A2E296C03AF00DEA663 /* ExperienceLocation-CoreDataHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ExperienceLocation-CoreDataHelpers.swift"; sourceTree = "<group>"; };
-		EA418A32296C755400DEA663 /* EditLocationLinkAndMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditLocationLinkAndMap.swift; sourceTree = "<group>"; };
 		EA418A36296CDEDE00DEA663 /* LockScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockScreen.swift; sourceTree = "<group>"; };
 		EA418A38296CEEBD00DEA663 /* Authenticator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Authenticator.swift; sourceTree = "<group>"; };
 		EA41C6162956C683000DA021 /* InteractionChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractionChecker.swift; sourceTree = "<group>"; };
@@ -1301,9 +1305,11 @@
 		EA48F85B29DB187A007DA8C5 /* Location */ = {
 			isa = PBXGroup;
 			children = (
+				ABBB194AF51CA5E11CFB4C17 /* ExperienceLocationSection.swift */,
+				AA050B5D682A03D744F89B2C /* IngestionMapScreen.swift */,
+				109F2CA7B4E0DC64114F1BCF /* IngestionMap.swift */,
 				ADC99DB04653CF5020709A79 /* PlaceAreas.swift */,
 				7C6AA064AD813C8FB9F15A4F /* LocationSummary.swift */,
-				EA418A32296C755400DEA663 /* EditLocationLinkAndMap.swift */,
 			
 				);
 			path = Location;
@@ -2293,6 +2299,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				69190DB36B5DB1C5203AFC50 /* ExperienceLocationSection.swift in Sources */,
+				3C59F6FE1307508CBA9A63C9 /* IngestionMapScreen.swift in Sources */,
+				EDF04089C06BF96ABED4F3EE /* IngestionMap.swift in Sources */,
 				862CF3423A7EE059FCCE30FE /* PlaceAreas.swift in Sources */,
 				DC3D4A2E0A5B35B3FC409CCA /* LocationSummary.swift in Sources */,
 				5A5426D157C4024BC7B7232F /* AssistantModels.swift in Sources */,
@@ -2508,7 +2517,6 @@
 				0D235F342EF9BB0600D9309D /* Ingestion-CoreDataHelpers.swift in Sources */,
 				EACF43942B9F7B7A008D1897 /* GlobalNavigationDestination.swift in Sources */,
 				A15CA2C32EFB1B9300D90023 /* ChartScrollingHelper.swift in Sources */,
-				EA418A33296C755400DEA663 /* EditLocationLinkAndMap.swift in Sources */,
 				EAC25C08295608E20002D68F /* AdministrationRouteScreen.swift in Sources */,
 				EA418A2D296C00BF00DEA663 /* LocationManager.swift in Sources */,
 				83EB3F882E4475B862DC7F44 /* ExperienceSections.swift in Sources */,

@@ -65,6 +65,8 @@ func getScreen(from destination: GlobalNavigationDestination) -> some View {
             ToleranceChartScreen()
         case .statistics:
             StatisticsScreen()
+        case let .ingestionMap(scope):
+            IngestionMapScreen(scope: scope)
         case .saferRoutes:
             SaferRoutesScreen()
         case .tools:
