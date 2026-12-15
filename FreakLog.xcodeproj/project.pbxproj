@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		CF4938D95B1B2AD763F30F78 /* IngestionHeatmapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D301A463AB680C4A431698C /* IngestionHeatmapTests.swift */; };
+		D8DE19A89E176971EC882969 /* IngestionHeatmap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 304A05D001C444531E6AA6EC /* IngestionHeatmap.swift */; };
 		69190DB36B5DB1C5203AFC50 /* ExperienceLocationSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABBB194AF51CA5E11CFB4C17 /* ExperienceLocationSection.swift */; };
 		3C59F6FE1307508CBA9A63C9 /* IngestionMapScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA050B5D682A03D744F89B2C /* IngestionMapScreen.swift */; };
 		EDF04089C06BF96ABED4F3EE /* IngestionMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 109F2CA7B4E0DC64114F1BCF /* IngestionMap.swift */; };
@@ -491,6 +493,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		5D301A463AB680C4A431698C /* IngestionHeatmapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionHeatmapTests.swift; sourceTree = "<group>"; };
+		304A05D001C444531E6AA6EC /* IngestionHeatmap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionHeatmap.swift; sourceTree = "<group>"; };
 		ABBB194AF51CA5E11CFB4C17 /* ExperienceLocationSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperienceLocationSection.swift; sourceTree = "<group>"; };
 		AA050B5D682A03D744F89B2C /* IngestionMapScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionMapScreen.swift; sourceTree = "<group>"; };
 		109F2CA7B4E0DC64114F1BCF /* IngestionMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionMap.swift; sourceTree = "<group>"; };
@@ -1305,6 +1309,7 @@
 		EA48F85B29DB187A007DA8C5 /* Location */ = {
 			isa = PBXGroup;
 			children = (
+				304A05D001C444531E6AA6EC /* IngestionHeatmap.swift */,
 				ABBB194AF51CA5E11CFB4C17 /* ExperienceLocationSection.swift */,
 				AA050B5D682A03D744F89B2C /* IngestionMapScreen.swift */,
 				109F2CA7B4E0DC64114F1BCF /* IngestionMap.swift */,
@@ -1744,6 +1749,7 @@
 		EACB6E3B27D09C8800940291 /* FreakLogTests */ = {
 			isa = PBXGroup;
 			children = (
+				5D301A463AB680C4A431698C /* IngestionHeatmapTests.swift */,
 				0FE264D7DF69165310B6AD65 /* ExperienceLocationTests.swift */,
 				99BB092F1DFA4B0ECA850563 /* Backup v1.json */,
 				B0DFAA759F8B4CF783A9B54A /* Backup v2.json */,
@@ -2272,6 +2278,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CF4938D95B1B2AD763F30F78 /* IngestionHeatmapTests.swift in Sources */,
 				70839027A6F049A74FCB3981 /* ExperienceLocationTests.swift in Sources */,
 				22C139D710DE3F671BCEBF59 /* AssistantProviderTests.swift in Sources */,
 				AB640396DCE202D3D39FF945 /* AssistantMarkdownTests.swift in Sources */,
@@ -2299,6 +2306,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D8DE19A89E176971EC882969 /* IngestionHeatmap.swift in Sources */,
 				69190DB36B5DB1C5203AFC50 /* ExperienceLocationSection.swift in Sources */,
 				3C59F6FE1307508CBA9A63C9 /* IngestionMapScreen.swift in Sources */,
 				EDF04089C06BF96ABED4F3EE /* IngestionMap.swift in Sources */,
