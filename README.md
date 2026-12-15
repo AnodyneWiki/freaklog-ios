@@ -1,23 +1,25 @@
 # FreakLog
 
-FreakLog is an open-source iOS journal for tracking substance use and a fork of [PsyLog](https://codeberg.org/PsyLog/PsyLog-iOS).
+Open-source iOS journal for substance use, forked from [PsyLog](https://codeberg.org/PsyLog/PsyLog-iOS). It keeps PsyLog's offline PsychonautWiki data, effect timelines, ratings, timed notes, tolerance chart, Live Activities, custom substances and units, and spray calculator.
 
 **Public TestFlight beta coming soon™.**
 
-The journal includes offline harm reduction reference data, experience timelines, ratings, timed notes, calendar views, Live Activities, tolerance estimates, and custom substances and units.
+## What FreakLog adds
 
-## Highlights
+- **Assistant.** Chat about your whole journal (search, favorites, patterns, what's still active) or summarize a session into its notes. Runs on Apple Intelligence (iOS 26) or your own OpenAI-compatible, Anthropic or Gemini key; optional Wikipedia and web lookups.
+- **AnodyneWiki.** Dose tiers from logged doses, timings, user notes, experience reports, legal status, reagent tests and molecule structures next to PsychonautWiki data, from an instance of your choice.
+- **Apple Watch.** Log recent substances and formulations with the Digital Crown, undo, and queue entries while the iPhone is out of reach.
+- **Formulations.** Presets for products with several actives, logged at once and scaled from one amount.
+- **Your own substance data.** Rename substances, set categories, override doses and durations per route, merge duplicates, and pick any color.
+- **Richer logging.** Administration sites, locations, mood and energy in timed notes, moving and splitting ingestions with undo, and journal days that end after midnight.
+- **Journal views.** All Ingestions list with a timeline, combined search over journal and substances, calendar, favorites, comparing timelines on one axis, a substance's history, and one statistics screen.
+- **Apple Health.** Heart rate in experiences and on effect timelines.
+- **Sync and backups.** Optional iCloud sync, lossless backups of everything including settings (optionally password-protected), and import/export for PW Journal.
+- **Webhooks.** Send ingestions and timed notes to several Discord-compatible webhooks, and edit or delete the sent messages.
+- **Shortcuts, widget and reminders.** Prefill ingestions or export the journal from Shortcuts, a discreet widget, private reminders, and choosable app icons.
+- **iOS 26 design.** Liquid Glass throughout.
 
-- **Assistant.** Ask about your journal or summarize an experience and save the summary to your notes. Use Apple Intelligence on supported devices running iOS 26 or connect your own OpenAI-compatible, Anthropic, or Gemini provider. Optional web access includes dedicated Wikipedia lookups and general web search via Exa.
-- **Apple Watch quick logging.** Log recent substances and formulations, adjust the amount with the Digital Crown, and undo an entry. The watch queues entries while the iPhone is unreachable.
-- **Formulations.** Save mixtures as presets and scale every ingredient from a single amount when you log them.
-- **All Ingestions.** Browse individual entries and timed notes alongside a timeline with a configurable time range. Switch between ingestions and experiences, or filter either view to favorite experiences. Record an administration site and location per entry, and see ingestion counts over time in Statistics.
-- **Substance customization.** Rename substances, set categories, override dose and duration data by route, and choose colors with suggested swatches, the system color picker, or hex codes.
-- **AnodyneWiki integration.** Look up substances on an instance of your choice and see logged dose tiers, timings, notes, legal status, reagent tests, molecular structures, and experience reports alongside PsychonautWiki data. [AnodyneWiki](https://anodyne.wiki)
-- **iCloud sync and backups.** Sync your journal with iCloud or export a backup of your journal, substance customizations, app settings, and assistant model profiles. Assistant API keys stay in the device Keychain.
-- **Webhooks.** Send ingestion and timed-note updates to multiple Discord-compatible webhooks.
-
-**Triple-tap the closed eye in Settings to show all PsychonautWiki substances.**
+**Triple-tap the closed eye in Settings to show all substances.**
 
 For substance information, we recommend [AnodyneWiki](https://anodyne.wiki), with [TripSit](https://tripsit.me/) as a secondary reference.
 
@@ -25,6 +27,6 @@ For substance information, we recommend [AnodyneWiki](https://anodyne.wiki), wit
 <img src="README Assets/presentation.png" width="100%">
 </p>
 
-## Installation and Building
+## Building
 
-Open `FreakLog.xcodeproj` in Xcode. The app targets iOS 16.2 and watchOS 10 or later. Dependencies are resolved by Swift Package Manager.
+Open `FreakLog.xcodeproj` in Xcode. Targets iOS 16.2 and watchOS 10 or later; dependencies come from Swift Package Manager.
