@@ -3,7 +3,7 @@ import CoreData
 import AppIntents
 
 extension View {
-    // Visibility is stored on entries and their companions, so a change may
+    // Visibility is stored on entries and their companions, and locations on the entries, so a change may
     // leave the experience's own fields and relationships untouched.
     func observeExperienceTimeline(_ experience: Experience) -> some View {
         onReceive(NotificationCenter.default.publisher(
@@ -16,6 +16,7 @@ extension View {
                 return objects.contains {
                     if let entry = $0 as? Ingestion { return entry.experience == experience }
                     if let rating = $0 as? ShulginRating { return rating.experience == experience }
+                    if let location = $0 as? ExperienceLocation { return location.ingestion?.experience == experience }
                     if let companion = $0 as? SubstanceCompanion {
                         return companion.ingestionsUnwrapped.contains { $0.experience == experience }
                     }
@@ -341,9 +342,15 @@ struct ExperienceScreen: View {
                         }
                     }
                 }
-                if let location = experience.location {
+                let locationPlaces = experience.locationPlaces
+                if !locationPlaces.isEmpty {
                     Section {
-                        EditLocationLinkAndMap(experienceLocation: location)
+                        LocationSummaryReader(places: locationPlaces) { name in
+                            Label(name ?? "", systemImage: "mappin")
+                        }
+                        if let location = experience.ingestionsSorted.lazy.compactMap(\.location).first {
+                            EditLocationLinkAndMap(experienceLocation: location)
+                        }
                     } header: {
                         Text("Location")
                     }

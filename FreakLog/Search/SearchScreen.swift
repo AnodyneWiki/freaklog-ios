@@ -591,9 +591,9 @@ private struct UnifiedJournalResults: View {
             Section("Experiences") {
                 ForEach(experiences.prefix(experienceLimit)) { experience in
                     NavigationLink(value: GlobalNavigationDestination.experience(experience: experience)) {
-                        ExperienceRowContent(
-                            experience: experience, timeDisplayStyle: .regular, locationName: experience.location?.name
-                        )
+                        LocationSummaryReader(places: experience.locationPlaces) { locationName in
+                            ExperienceRowContent(experience: experience, timeDisplayStyle: .regular, locationName: locationName)
+                        }
                     }
                 }
                 if experiences.count > experienceLimit {

@@ -7,12 +7,8 @@ struct ExperienceRow: View {
 
     var body: some View {
         NavigationLink(value: GlobalNavigationDestination.experience(experience: experience)) {
-            Group {
-                if let location = experience.location {
-                    ExperienceRowObservedLocation(experience: experience, location: location, timeDisplayStyle: timeDisplayStyle)
-                } else {
-                    ExperienceRowContent(experience: experience, timeDisplayStyle: timeDisplayStyle, locationName: nil)
-                }
+            LocationSummaryReader(places: experience.locationPlaces) { locationName in
+                ExperienceRowContent(experience: experience, timeDisplayStyle: timeDisplayStyle, locationName: locationName)
             }
             .swipeActions(allowsFullSwipe: false) {
                 Button(role: .destructive) {
@@ -30,17 +26,8 @@ struct ExperienceRow: View {
                 }.tint(.yellow)
             }
         }
-    }
-}
-
-// Observes the location too, so renaming it updates the row
-struct ExperienceRowObservedLocation: View {
-    @ObservedObject var experience: Experience
-    @ObservedObject var location: ExperienceLocation
-    let timeDisplayStyle: SaveableTimeDisplayStyle
-
-    var body: some View {
-        ExperienceRowContent(experience: experience, timeDisplayStyle: timeDisplayStyle, locationName: location.name)
+        // Locations are edited on the ingestions
+        .observeExperienceTimeline(experience)
     }
 }
 

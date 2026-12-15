@@ -5,7 +5,6 @@ struct EditLocationLinkAndMap: View {
     @ObservedObject var experienceLocation: ExperienceLocation
 
     var body: some View {
-        Label(experienceLocation.nameUnwrapped, systemImage: "mappin")
         if let lat = experienceLocation.latitudeUnwrapped, let long = experienceLocation.longitudeUnwrapped {
             Button {
                 openLocationInAppleMaps(latitude: lat, longitude: long, name: experienceLocation.nameUnwrapped)

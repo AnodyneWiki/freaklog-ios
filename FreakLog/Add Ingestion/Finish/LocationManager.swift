@@ -46,6 +46,9 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
         Task { @MainActor in
             guard let foundCLLocation = locations.last else { return }
             let place = await getPlacemark(from: foundCLLocation)
+            if let place {
+                PlaceAreas.shared.remember(place)
+            }
             let location = Location(
                 name: place?.subLocality ?? place?.name ?? "Unknown",
                 longitude: foundCLLocation.coordinate.longitude,
@@ -90,6 +93,7 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
             guard !Task.isCancelled else { return }
             let places = (try? await searchGeocoder.geocodeAddressString(query)) ?? []
             guard !Task.isCancelled, let self else { return }
+            places.forEach(PlaceAreas.shared.remember)
             self.searchSuggestedLocations = places.map { place in
                 Location(
                     name: place.name ?? "Unknown",

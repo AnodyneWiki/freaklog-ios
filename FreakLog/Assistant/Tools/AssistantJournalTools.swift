@@ -176,7 +176,9 @@ extension AssistantToolbox {
     details["notes"] = .string(String(notes.prefix(notesLimit)))
     details["notes_truncated"] = .bool(notes.count > notesLimit)
     details["notes_total_chars"] = .number(Double(notes.count))
-    details["location"] = experience.location?.name.map { .string($0) } ?? .null
+    let places = experience.locationPlaces
+    let areas = PlaceAreas.shared.cachedAreas(for: LocationSummary.coordinatesNeedingAreas(for: places))
+    details["location"] = LocationSummary.name(for: places, areas: areas).map { .string($0) } ?? .null
     details["ingestions"] = .array(experience.ingestionsSorted.prefix(limits.maxIngestions).map { ingestionJSON(
       $0,
       includingExperience: false) })
@@ -221,6 +223,9 @@ extension AssistantToolbox {
     }
     if !ingestion.isMine {
       json["consumer"] = .string(ingestion.consumerNameUnwrapped)
+    }
+    if let location = ingestion.location {
+      json["location"] = .string(location.nameUnwrapped)
     }
     if !ingestion.noteUnwrapped.isEmpty {
       json["note"] = AssistantFormat.text(ingestion.noteUnwrapped, limit: min(500, limits.maxTextCharacters))

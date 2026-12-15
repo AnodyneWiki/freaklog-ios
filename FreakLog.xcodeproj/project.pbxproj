@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		862CF3423A7EE059FCCE30FE /* PlaceAreas.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADC99DB04653CF5020709A79 /* PlaceAreas.swift */; };
+		DC3D4A2E0A5B35B3FC409CCA /* LocationSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C6AA064AD813C8FB9F15A4F /* LocationSummary.swift */; };
 		70839027A6F049A74FCB3981 /* ExperienceLocationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FE264D7DF69165310B6AD65 /* ExperienceLocationTests.swift */; };
 		AB640396DCE202D3D39FF945 /* AssistantMarkdownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57A3CFDD9F8C3C995AB8E4EC /* AssistantMarkdownTests.swift */; };
 		5305F1441414BECA46C4F2DD /* AssistantConversationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 082EF4F879CCC5D75E96DAD5 /* AssistantConversationTests.swift */; };
@@ -487,6 +489,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		ADC99DB04653CF5020709A79 /* PlaceAreas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceAreas.swift; sourceTree = "<group>"; };
+		7C6AA064AD813C8FB9F15A4F /* LocationSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationSummary.swift; sourceTree = "<group>"; };
 		0FE264D7DF69165310B6AD65 /* ExperienceLocationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperienceLocationTests.swift; sourceTree = "<group>"; };
 		57A3CFDD9F8C3C995AB8E4EC /* AssistantMarkdownTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantMarkdownTests.swift; sourceTree = "<group>"; };
 		082EF4F879CCC5D75E96DAD5 /* AssistantConversationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantConversationTests.swift; sourceTree = "<group>"; };
@@ -1297,6 +1301,8 @@
 		EA48F85B29DB187A007DA8C5 /* Location */ = {
 			isa = PBXGroup;
 			children = (
+				ADC99DB04653CF5020709A79 /* PlaceAreas.swift */,
+				7C6AA064AD813C8FB9F15A4F /* LocationSummary.swift */,
 				EA418A32296C755400DEA663 /* EditLocationLinkAndMap.swift */,
 			
 				);
@@ -2287,6 +2293,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				862CF3423A7EE059FCCE30FE /* PlaceAreas.swift in Sources */,
+				DC3D4A2E0A5B35B3FC409CCA /* LocationSummary.swift in Sources */,
 				5A5426D157C4024BC7B7232F /* AssistantModels.swift in Sources */,
 				4A327E2CAC9D22A54C24994E /* AssistantHTTP.swift in Sources */,
 				09DBDF7DC64DA147AB102EAA /* OpenAIChatClient.swift in Sources */,

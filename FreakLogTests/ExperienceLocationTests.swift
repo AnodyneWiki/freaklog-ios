@@ -74,6 +74,83 @@ final class ExperienceLocationTests: XCTestCase {
         XCTAssertEqual(walk.legacyLocation?.name, "Park")
     }
 
+    // MARK: Naming where an experience took place
+
+    private typealias Coordinate = LocationSummary.Coordinate
+    private let kreuzberg = Coordinate(latitude: 52.4986, longitude: 13.4030)
+    private let kreuzbergClub = Coordinate(latitude: 52.4970, longitude: 13.4210)
+    private let mitte = Coordinate(latitude: 52.5200, longitude: 13.4050)
+    private let potsdam = Coordinate(latitude: 52.3906, longitude: 13.0645)
+    private let leipzig = Coordinate(latitude: 51.3397, longitude: 12.3731)
+    private let amsterdam = Coordinate(latitude: 52.3676, longitude: 4.9041)
+
+    private func location(_ name: String, _ coordinate: Coordinate? = nil) -> Location {
+        Location(name: name, longitude: coordinate?.longitude, latitude: coordinate?.latitude)
+    }
+
+    private func area(_ subLocality: String?, _ locality: String?, _ region: String?, _ country: String) -> PlaceArea {
+        PlaceArea(subLocality: subLocality, locality: locality, administrativeArea: region, country: country)
+    }
+
+    func testPlacesGroupNamesAndPutTheMostUsedFirst() {
+        let places = LocationSummary.places(from: [
+            location("Club", kreuzbergClub), location("Home", kreuzberg), location(" home ", kreuzberg), location("  "),
+        ])
+        XCTAssertEqual(places.map(\.name), ["Home", "Club"])
+        XCTAssertEqual(places.map(\.count), [2, 1])
+        XCTAssertEqual(places[0].coordinates, [kreuzberg])
+    }
+
+    func testOnePlaceOrOneSpotIsNamedItself() {
+        let one = LocationSummary.places(from: [location("Home"), location("Home")])
+        XCTAssertEqual(LocationSummary.name(for: one, areas: [:]), "Home")
+        XCTAssertNil(LocationSummary.name(for: [], areas: [:]))
+
+        // The same address picked under two names, about 20 meters apart
+        let nearby = Coordinate(latitude: kreuzberg.latitude + 0.0002, longitude: kreuzberg.longitude)
+        let spot = LocationSummary.places(from: [location("Flat", nearby), location("Home", kreuzberg), location("Home", kreuzberg)])
+        XCTAssertTrue(LocationSummary.coordinatesNeedingAreas(for: spot).isEmpty)
+        XCTAssertEqual(LocationSummary.name(for: spot, areas: [:]), "Home")
+    }
+
+    func testPlacesAreNamedByTheSmallestAreaTheyShare() {
+        let places = LocationSummary.places(from: [location("Home", kreuzberg), location("Club", kreuzbergClub)])
+        XCTAssertEqual(Set(LocationSummary.coordinatesNeedingAreas(for: places)), [kreuzberg, kreuzbergClub])
+        let berlin = area(nil, "Berlin", "Berlin", "Germany")
+        let sameNeighborhood = [
+            kreuzberg: area("Kreuzberg", "Berlin", "Berlin", "Germany"),
+            kreuzbergClub: area("Kreuzberg", "Berlin", "Berlin", "Germany"),
+        ]
+        XCTAssertEqual(LocationSummary.name(for: places, areas: sameNeighborhood), "Kreuzberg, Berlin")
+        let sameCity = [kreuzberg: area("Kreuzberg", "Berlin", "Berlin", "Germany"), kreuzbergClub: berlin]
+        XCTAssertEqual(LocationSummary.name(for: places, areas: sameCity), "Berlin")
+        // Not looked up yet
+        XCTAssertEqual(LocationSummary.name(for: places, areas: [kreuzberg: berlin]), "Home and Club")
+    }
+
+    func testTwoCitiesAreNamedRatherThanTheirCountry() {
+        let twoCities = LocationSummary.places(from: [location("Home", mitte), location("Park", potsdam)])
+        let areas = [
+            mitte: area("Mitte", "Berlin", "Berlin", "Germany"),
+            potsdam: area(nil, "Potsdam", "Brandenburg", "Germany"),
+            leipzig: area(nil, "Leipzig", "Saxony", "Germany"),
+            amsterdam: area(nil, "Amsterdam", "North Holland", "Netherlands"),
+        ]
+        XCTAssertEqual(LocationSummary.name(for: twoCities, areas: areas), "Berlin and Potsdam")
+        let threeCities = LocationSummary.places(from: [location("Home", mitte), location("Park", potsdam), location("Club", leipzig)])
+        XCTAssertEqual(LocationSummary.name(for: threeCities, areas: areas), "Germany")
+        let threeCountries = LocationSummary.places(from: [
+            location("Home", mitte), location("Home", mitte), location("Park", potsdam), location("Club", amsterdam),
+        ])
+        XCTAssertEqual(LocationSummary.name(for: threeCountries, areas: areas), "Home and 2 other places")
+    }
+
+    func testPlacesWithoutCoordinatesAreListed() {
+        let places = LocationSummary.places(from: [location("Home", mitte), location("Festival")])
+        XCTAssertTrue(LocationSummary.coordinatesNeedingAreas(for: places).isEmpty)
+        XCTAssertEqual(LocationSummary.name(for: places, areas: [mitte: area("Mitte", "Berlin", "Berlin", "Germany")]), "Home and Festival")
+    }
+
     @discardableResult
     private func addIngestion(at time: Date, to experience: Experience, in context: NSManagedObjectContext) -> Ingestion {
         let ingestion = Ingestion(context: context)

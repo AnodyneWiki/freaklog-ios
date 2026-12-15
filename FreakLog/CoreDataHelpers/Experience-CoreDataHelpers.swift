@@ -56,8 +56,9 @@ extension Experience: Comparable {
         creationDate ?? Date()
     }
 
-    var location: ExperienceLocation? {
-        ingestionsUnsorted.min()?.location
+    // The places of its ingestions' locations, for LocationSummary to name
+    var locationPlaces: [LocationSummary.Place] {
+        LocationSummary.places(from: ingestionsSorted.compactMap { $0.location?.asLocation })
     }
 
     var titleUnwrapped: String {
