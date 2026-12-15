@@ -21,7 +21,7 @@ struct ExperienceCodable: Codable {
         ingestions: [IngestionCodable],
         ratings: [RatingCodable],
         timedNotes: [TimedNoteCodable],
-        experienceLocation: ExperienceLocation?
+        location: LocationCodable?
     ) {
         self.title = title
         self.text = text
@@ -31,7 +31,7 @@ struct ExperienceCodable: Codable {
         self.ingestions = ingestions
         self.ratings = ratings
         self.timedNotes = timedNotes
-        location = experienceLocation.map(LocationCodable.init)
+        self.location = location
     }
 
     enum CodingKeys: String, CodingKey {
@@ -96,8 +96,17 @@ extension ExperienceCodable {
             },
             ratings: experience.ratingsUnwrapped.map(RatingCodable.init),
             timedNotes: experience.timedNotesSorted.map(TimedNoteCodable.init),
-            experienceLocation: experience.legacyLocation
+            location: Self.location(of: experience)
         )
+    }
+
+    // Apps that read one location per experience get the place all its ingestions share, if there is one
+    static func location(of experience: Experience) -> LocationCodable? {
+        let ingestions = experience.ingestionsSorted
+        guard !ingestions.isEmpty else { return experience.legacyLocation.map(LocationCodable.init) }
+        let locations = ingestions.map { $0.location.map(LocationCodable.init) }
+        guard let first = locations.first, locations.allSatisfy({ $0 == first }) else { return nil }
+        return first
     }
 
     // Inserts the experience with its ingestions, ratings and timed notes
@@ -131,7 +140,8 @@ extension ExperienceCodable {
         for timedNoteCodable in timedNotes {
             timedNoteCodable.insert(into: context).experience = experience
         }
-        if let location {
+        // Only an experience without ingestions keeps its own location, until it gets some
+        if ingestions.isEmpty, let location {
             experience.legacyLocation = ExperienceLocation.make(from: location, in: context)
         }
         return experience

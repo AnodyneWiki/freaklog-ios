@@ -128,12 +128,11 @@ struct UnifiedJournalQuery {
     func experiencesRequest(limit: Int) -> NSFetchRequest<Experience> {
         let request = PersistenceController.experiencesRequest()
         request.fetchLimit = limit
-        request.relationshipKeyPathsForPrefetching = ["ingestions", "ingestions.substanceCompanion", "ratings", "legacyLocation"]
+        request.relationshipKeyPathsForPrefetching = ["ingestions", "ingestions.substanceCompanion", "ingestions.location", "ratings"]
         var clauses = terms.map { term in
             var matches: [NSPredicate] = [
                 contains(term, field: "title"),
                 contains(term, field: "text"),
-                contains(term, field: "legacyLocation.name"),
                 NSPredicate(format: "SUBQUERY(timedNotes, $n, $n.note CONTAINS[cd] %@).@count > 0", term),
                 ingestionSubquery(for: term)
             ]
@@ -153,7 +152,7 @@ struct UnifiedJournalQuery {
     }
 
     private func ingestionSubquery(for term: String) -> NSPredicate {
-        let ingestionFields = ["note", "substanceName", "consumerName", "customUnit.name", "formulation.name"]
+        let ingestionFields = ["note", "substanceName", "consumerName", "customUnit.name", "formulation.name", "location.name"]
         var comparisons = ingestionFields.map { "$i.\($0) CONTAINS[cd] %@" }
         var arguments: [Any] = ingestionFields.map { _ in term }
         if let names = substanceNames[term], !names.isEmpty {

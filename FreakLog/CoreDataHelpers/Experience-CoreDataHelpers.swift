@@ -57,7 +57,7 @@ extension Experience: Comparable {
     }
 
     var location: ExperienceLocation? {
-        ingestionsUnsorted.min()?.location ?? legacyLocation
+        ingestionsUnsorted.min()?.location
     }
 
     var titleUnwrapped: String {

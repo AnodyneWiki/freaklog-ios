@@ -142,14 +142,11 @@ struct ExperienceScreen: View {
 
     @State private var isShowingDeleteError = false
     @Environment(\.dismiss) var dismiss
-    @EnvironmentObject private var locationManager: LocationManager
     @EnvironmentObject private var toastViewModel: ToastViewModel
 
     enum SheetOption: Identifiable, Hashable {
         case editTitle
         case editNotes
-        case editLocation(experienceLocation: ExperienceLocation)
-        case addLocation
         case addRating
         case addTimedNote
         case reminder
@@ -348,16 +345,7 @@ struct ExperienceScreen: View {
                     Section {
                         EditLocationLinkAndMap(experienceLocation: location)
                     } header: {
-                        HStack {
-                            Text("Location")
-                            Spacer()
-                            Button {
-                                sheetToShow = .editLocation(experienceLocation: location)
-                            } label: {
-                                Label("Edit Location", systemImage: "pencil")
-                                    .labelStyle(.iconOnly)
-                            }
-                        }
+                        Text("Location")
                     }
                 }
             }
@@ -365,10 +353,6 @@ struct ExperienceScreen: View {
                 item: $sheetToShow,
                 content: { sheet in
                     switch sheet {
-                    case .addLocation:
-                        AddLocationScreen(locationManager: locationManager, experience: experience)
-                    case let .editLocation(experienceLocation):
-                        EditLocationScreen(experienceLocation: experienceLocation, locationManager: locationManager)
                     case .editNotes:
                         EditNotesScreen(experience: experience)
                     case .editTitle:

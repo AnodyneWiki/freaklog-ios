@@ -291,6 +291,28 @@ struct PersistenceController {
             }
             defaults.set(true, forKey: migration.key)
         }
+        // Not once only: an older version on another device can still sync an experience location
+        let context = container.newBackgroundContext()
+        try context.performAndWait {
+            try moveExperienceLocationsToIngestions(context)
+            if context.hasChanges {
+                try context.save()
+            }
+        }
+    }
+
+    // Only ingestions have locations now. The ingestions of an experience that had one of its own take it over
+    // unless they have their own; an experience without ingestions keeps it until it gets some.
+    func moveExperienceLocationsToIngestions(_ context: NSManagedObjectContext) throws {
+        let request = Experience.fetchRequest()
+        request.predicate = NSPredicate(format: "legacyLocation != nil AND ingestions.@count > 0")
+        for experience in try context.fetch(request) {
+            guard let experienceLocation = experience.legacyLocation else { continue }
+            for ingestion in experience.ingestionsSorted where ingestion.location == nil {
+                ingestion.location = ExperienceLocation.make(from: experienceLocation.asLocation, in: context)
+            }
+            context.delete(experienceLocation)
+        }
     }
 
     func migrateCompanionsAndExperienceSortDates(_ context: NSManagedObjectContext) throws {

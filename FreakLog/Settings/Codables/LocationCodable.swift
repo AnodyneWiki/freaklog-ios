@@ -1,6 +1,6 @@
 import Foundation
 
-struct LocationCodable: Codable, LocationValue {
+struct LocationCodable: Codable, Equatable, LocationValue {
     let name: String
     let latitude: Double?
     let longitude: Double?

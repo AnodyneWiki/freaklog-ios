@@ -34,13 +34,6 @@ struct ExperienceToolbarContent: View {
                         Label("Add Rating", systemImage: "plus.forwardslash.minus")
                     }
                 }
-                if experience.location == nil {
-                    Button {
-                        sheetToShow = .addLocation
-                    } label: {
-                        Label("Add Location", systemImage: "mappin.and.ellipse")
-                    }
-                }
             } label: {
                 Label("Add", systemImage: "plus")
             }
