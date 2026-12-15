@@ -69,6 +69,12 @@ struct IngestionMapPlace: Identifiable {
         )
     }
 
+    // How many places there are when ones that share a pin zoomed out count once, so one address isn't counted for
+    // each of its slightly different coordinates
+    static func count(of places: [IngestionMapPlace]) -> Int {
+        pinGroups(of: places, metersPerPoint: .infinity).count
+    }
+
     static func pins(of places: [IngestionMapPlace], groups: [[Int]]) -> [IngestionMapPlace] {
         groups.map { group in
             guard group.count > 1 else { return places[group[0]] }

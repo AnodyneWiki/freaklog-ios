@@ -96,9 +96,18 @@ struct StatsScreenContent: View {
             }
             if !mapPlaces.isEmpty {
                 Section {
-                    NavigationLink(value: GlobalNavigationDestination.ingestionMap(scope: .journal)) {
-                        IngestionMapOverview(places: mapPlaces)
+                    // The map fills the card, so it opens without a disclosure indicator
+                    Button {
+                        Navigator.shared.openInCurrentTab(.ingestionMap(scope: .journal))
+                    } label: {
+                        IngestionMapPreview(places: mapPlaces, style: .heatmap)
+                            .frame(height: 200)
                     }
+                    .listRowInsets(EdgeInsets())
+                    .accessibilityLabel("Map")
+                } footer: {
+                    let count = IngestionMapPlace.count(of: mapPlaces)
+                    Text(count == 1 ? "1 place" : "\(count, format: .number) places")
                 }
             }
         }.navigationTitle("Your Stats")
@@ -114,20 +123,5 @@ struct StatsScreenContent: View {
             mapPlaces: [],
             isEyeOpen: true
         )
-    }
-}
-
-// The card of the map: where the user's ingestions were, as a heatmap
-struct IngestionMapOverview: View {
-    let places: [IngestionMapPlace]
-
-    var body: some View {
-        VStack(alignment: .leading) {
-            Text(places.count == 1 ? "1 Place" : "\(places.count, format: .number) Places")
-                .font(.title2.bold())
-            IngestionMapPreview(places: places, style: .heatmap)
-                .frame(height: 180)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        }
     }
 }
