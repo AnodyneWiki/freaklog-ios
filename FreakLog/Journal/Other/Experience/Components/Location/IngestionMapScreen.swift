@@ -121,9 +121,10 @@ private struct PlacesMap<Controls: View, Details: View>: View {
             .ignoresSafeArea()
             // In the corner above the tab bar, like the buttons of Maps; the place sheet covers them
             if !isSheetShown {
+                // Lined up with the tab bar's search button
                 controls
-                    .padding(.bottom, 8)
-                    .padding(.trailing)
+                    .padding(.bottom, 24)
+                    .padding(.trailing, 21)
                     .transition(.opacity)
             }
         }
@@ -218,52 +219,71 @@ private struct MapControls: View {
 
     @State private var isChoosingDates = false
 
+    // The size of the buttons of Maps, above the 44 point minimum
+    private static let width: CGFloat = 48
+    private static let rowHeight: CGFloat = 48
+
     var body: some View {
         VStack(spacing: 0) {
-            // Switches between pins and the heatmap, showing which one is on
-            Button {
-                style = style == .pins ? .heatmap : .pins
-            } label: {
-                Image(systemName: style.systemImage)
-                    .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel("Map Style")
-            .accessibilityValue(style.title)
-            .accessibilityHint(style == .pins ? "Shows the heatmap" : "Shows the pins")
+            styleButton
             Divider()
-                .frame(width: 28)
-            Menu {
-                Picker("Time Range", selection: presetSelection) {
-                    ForEach(TimeRange.presets, id: \.self) { range in
-                        Text(range.title).tag(Optional(range))
-                    }
-                }
-                Button("Choose Dates…", systemImage: "calendar") {
-                    isChoosingDates = true
-                }
-            } label: {
-                Group {
-                    if timeRange.isCustom {
-                        Image(systemName: "calendar")
-                    } else {
-                        Text(timeRange.label)
-                            .font(.footnote.weight(.semibold))
-                            .minimumScaleFactor(0.7)
-                    }
-                }
-                .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel("Time Range")
-            .accessibilityValue(timeRange.title)
+                .frame(width: Self.width - 20)
+            timeRangeMenu
         }
-        .foregroundStyle(.primary)
+        .frame(width: Self.width)
         .modifier(MapControlsBackground())
         .sheet(isPresented: $isChoosingDates) {
             ChooseDatesScreen(interval: interval) { range in
                 withAnimation { timeRange = range }
             }
         }
+    }
+
+    // Switches between pins and the heatmap, showing which one is on
+    private var styleButton: some View {
+        Button {
+            style = style == .pins ? .heatmap : .pins
+        } label: {
+            Image(systemName: style.systemImage)
+                .font(.title3)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: Self.width, height: Self.rowHeight)
+                .contentShape(.rect)
+        }
+        .foregroundStyle(.primary)
+        .accessibilityLabel("Map Style")
+        .accessibilityValue(style.title)
+        .accessibilityHint(style == .pins ? "Shows the heatmap" : "Shows the pins")
+    }
+
+    private var timeRangeMenu: some View {
+        Menu {
+            Picker("Time Range", selection: presetSelection) {
+                ForEach(TimeRange.presets, id: \.self) { range in
+                    Text(range.title).tag(Optional(range))
+                }
+            }
+            Button("Choose Dates…", systemImage: "calendar") {
+                isChoosingDates = true
+            }
+        } label: {
+            Group {
+                if timeRange.isCustom {
+                    Image(systemName: "calendar")
+                        .font(.title3)
+                } else {
+                    Text(timeRange.label)
+                        .font(.subheadline.weight(.semibold))
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                }
+            }
+            .frame(width: Self.width, height: Self.rowHeight)
+            .contentShape(.rect)
+        }
+        .foregroundStyle(.primary)
+        .accessibilityLabel("Time Range")
+        .accessibilityValue(timeRange.title)
     }
 
     // Chosen dates select no preset
@@ -278,11 +298,11 @@ private struct MapControls: View {
     }
 }
 
-// Glass on iOS 26, a material capsule with a shadow before
+// One glass capsule on iOS 26, clear like the tab bar beside it over the map; a material capsule with a shadow before
 private struct MapControlsBackground: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.interactive(), in: .capsule)
+            content.glassEffect(.clear.interactive(), in: .capsule)
         } else {
             content
                 .background(.regularMaterial, in: Capsule())
