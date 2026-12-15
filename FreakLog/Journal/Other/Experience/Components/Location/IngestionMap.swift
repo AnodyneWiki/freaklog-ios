@@ -102,6 +102,8 @@ struct IngestionMap: View {
     @Binding var position: MapCameraPosition
     var selection: Binding<String?> = .constant(nil)
     var isInteractive = true
+    // Where the pins are after they stopped moving
+    var onRegionChange: (MKCoordinateRegion) -> Void = { _ in }
 
     // Where the pins were when they last stopped moving, so the heatmap starts there
     @State private var pinsCamera: MapCamera?
@@ -118,6 +120,7 @@ struct IngestionMap: View {
             }
             .onMapCameraChange(frequency: .onEnd) { context in
                 pinsCamera = context.camera
+                onRegionChange(context.region)
             }
         case .heatmap:
             HeatmapMapView(
