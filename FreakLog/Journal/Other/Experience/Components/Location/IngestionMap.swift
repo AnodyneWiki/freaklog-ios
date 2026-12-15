@@ -1,7 +1,7 @@
 import MapKit
 import SwiftUI
 
-// The ingestions at one spot, shown as one pin
+// The ingestions at one spot, shown as one pin or one patch of heat
 struct IngestionMapPlace: Identifiable {
     let id: String
     let coordinate: CLLocationCoordinate2D
@@ -56,6 +56,20 @@ struct IngestionMapPlace: Identifiable {
     }
 }
 
+enum IngestionMapStyle: String, CaseIterable, Identifiable {
+    case pins
+    case heatmap
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .pins: "Pins"
+        case .heatmap: "Heatmap"
+        }
+    }
+}
+
 extension MKCoordinateRegion {
     // All coordinates with a margin, and at least a few streets around a single one
     init?(fitting coordinates: [CLLocationCoordinate2D]) {
@@ -84,25 +98,78 @@ extension MapCameraPosition {
     }
 }
 
-// Places as pins, which can be selected
+// Places as pins, which can be selected, or as a heatmap of how many ingestions were at each
 struct IngestionMap: View {
     let places: [IngestionMapPlace]
+    var style: IngestionMapStyle = .pins
     @Binding var position: MapCameraPosition
     var selection: Binding<String?> = .constant(nil)
     var isInteractive = true
 
+    // Redraws the heatmap while the map moves
+    @State private var cameraChangeCount = 0
+
     var body: some View {
-        Map(position: $position, interactionModes: isInteractive ? .all : [], selection: selection) {
-            ForEach(places) { place in
-                if place.ingestions.count > 1 {
-                    Marker(place.name, monogram: Text(place.ingestions.count, format: .number), coordinate: place.coordinate)
-                        .tint(place.color)
-                        .tag(place.id)
-                } else {
-                    Marker(place.name, systemImage: "pills.fill", coordinate: place.coordinate)
-                        .tint(place.color)
-                        .tag(place.id)
+        MapReader { proxy in
+            Map(position: $position, interactionModes: isInteractive ? .all : [], selection: selection) {
+                if style == .pins {
+                    ForEach(places) { place in
+                        if place.ingestions.count > 1 {
+                            Marker(place.name, monogram: Text(place.ingestions.count, format: .number), coordinate: place.coordinate)
+                                .tint(place.color)
+                                .tag(place.id)
+                        } else {
+                            Marker(place.name, systemImage: "pills.fill", coordinate: place.coordinate)
+                                .tint(place.color)
+                                .tag(place.id)
+                        }
+                    }
                 }
+            }
+            .mapStyle(style == .heatmap ? .standard(emphasis: .muted, pointsOfInterest: .excludingAll) : .standard)
+            .onMapCameraChange(frequency: .continuous) {
+                if style == .heatmap {
+                    cameraChangeCount += 1
+                }
+            }
+            .overlay {
+                if style == .heatmap {
+                    HeatmapLayer(places: places, proxy: proxy, cameraChangeCount: cameraChangeCount)
+                        .allowsHitTesting(false)
+                }
+            }
+        }
+    }
+}
+
+// A warm patch around each place, larger and stronger the more ingestions were there.
+// Patches that overlap on screen add up, so zooming out shows where most ingestions were.
+private struct HeatmapLayer: View {
+    let places: [IngestionMapPlace]
+    let proxy: MapProxy
+    // Only read so that moving the map draws again
+    let cameraChangeCount: Int
+
+    var body: some View {
+        let largest = Double(places.map(\.ingestions.count).max() ?? 1)
+        Canvas { context, _ in
+            _ = cameraChangeCount
+            for place in places {
+                guard let center = proxy.convert(place.coordinate, to: .local) else { continue }
+                let weight = largest > 1 ? log(Double(place.ingestions.count)) / log(largest) : 1
+                let intensity = 0.45 + 0.55 * weight
+                let radius = 18 + 22 * weight
+                let gradient = Gradient(stops: [
+                    .init(color: .red.opacity(0.85 * intensity), location: 0),
+                    .init(color: .orange.opacity(0.6 * intensity), location: 0.35),
+                    .init(color: .yellow.opacity(0.3 * intensity), location: 0.7),
+                    .init(color: .yellow.opacity(0), location: 1),
+                ])
+                let rect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+                context.fill(
+                    Path(ellipseIn: rect),
+                    with: .radialGradient(gradient, center: center, startRadius: 0, endRadius: radius)
+                )
             }
         }
     }
@@ -111,9 +178,10 @@ struct IngestionMap: View {
 // A small map of places that can't be moved, for a list row that opens the full map
 struct IngestionMapPreview: View {
     let places: [IngestionMapPlace]
+    var style: IngestionMapStyle = .pins
 
     var body: some View {
-        IngestionMap(places: places, position: .constant(.fitting(places)), isInteractive: false)
+        IngestionMap(places: places, style: style, position: .constant(.fitting(places)), isInteractive: false)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

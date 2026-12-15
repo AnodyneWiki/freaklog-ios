@@ -74,6 +74,25 @@ final class ExperienceLocationTests: XCTestCase {
         XCTAssertEqual(walk.legacyLocation?.name, "Park")
     }
 
+    func testJournalMapShowsOnlyTheUsersOwnIngestions() throws {
+        let context = PersistenceController(inMemory: true).viewContext
+        let experience = Experience.create(at: start, in: context)
+        let mine = addIngestion(at: start, to: experience, in: context)
+        mine.setLocation(Location(name: "Home", longitude: 13.4, latitude: 52.5))
+        let blankName = addIngestion(at: start, to: experience, in: context)
+        blankName.consumerName = "  "
+        blankName.setLocation(Location(name: "Park", longitude: 13.1, latitude: 52.4))
+        let friends = addIngestion(at: start, to: experience, in: context)
+        friends.consumerName = "Alex"
+        friends.setLocation(Location(name: "Club", longitude: 13.44, latitude: 52.51))
+        try context.save()
+
+        let locations = try context.fetch(PersistenceController.personalIngestionLocationsRequest())
+        XCTAssertEqual(Set(locations.compactMap(\.name)), ["Home", "Park"])
+        let places = IngestionMapPlace.places(from: locations.compactMap(\.ingestion))
+        XCTAssertEqual(places.map(\.name), ["Home", "Park"])
+    }
+
     // MARK: Naming where an experience took place
 
     private typealias Coordinate = LocationSummary.Coordinate

@@ -481,6 +481,18 @@ struct PersistenceController {
         return r
     }
 
+    // The locations of the user's own ingestions, for the journal's map
+    static func personalIngestionLocationsRequest() -> NSFetchRequest<ExperienceLocation> {
+        let r = ExperienceLocation.fetchRequest()
+        // Matches Ingestion.isMine, like personalIngestionsRequest
+        r.predicate = NSPredicate(
+            format: "ingestion != nil AND (ingestion.consumerName == nil OR ingestion.consumerName MATCHES %@)", "\\h*"
+        )
+        r.sortDescriptors = [NSSortDescriptor(keyPath: \ExperienceLocation.ingestion?.time, ascending: true)]
+        r.relationshipKeyPathsForPrefetching = ["ingestion", "ingestion.experience", "ingestion.substanceCompanion"]
+        return r
+    }
+
     static func personalIngestionsRequest() -> NSFetchRequest<Ingestion> {
         let r = ingestionsRequest()
         // Matches Ingestion.isMine: no name, or one made of spaces only

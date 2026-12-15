@@ -1,8 +1,9 @@
 import MapKit
 import SwiftUI
 
-// Which ingestions a map shows: all of one experience
+// Which ingestions a map shows: the user's own in the whole journal, or all of one experience
 enum IngestionMapScope: Hashable {
+    case journal
     case experience(Experience)
 }
 
@@ -12,6 +13,8 @@ struct IngestionMapScreen: View {
     var body: some View {
         Group {
             switch scope {
+            case .journal:
+                JournalMapScreen()
             case let .experience(experience):
                 ExperienceMapScreen(experience: experience)
             }
@@ -20,11 +23,52 @@ struct IngestionMapScreen: View {
     }
 }
 
+private struct JournalMapScreen: View {
+    @FetchRequest(fetchRequest: PersistenceController.personalIngestionLocationsRequest())
+    private var locations: FetchedResults<ExperienceLocation>
+
+    @State private var style = IngestionMapStyle.pins
+    @State private var timeRange = TimeRange.years
+
+    var body: some View {
+        let ingestions = locations.compactMap(\.ingestion)
+        let interval = timeRange.interval(earliest: ingestions.map(\.timeUnwrapped).min())
+        let places = IngestionMapPlace.places(from: ingestions.filter { interval.contains($0.timeUnwrapped) })
+        PlacesMap(places: places, style: style) {
+            VStack(spacing: 8) {
+                Picker("Map Style", selection: $style) {
+                    ForEach(IngestionMapStyle.allCases) { style in
+                        Text(style.title).tag(style)
+                    }
+                }
+                .pickerStyle(.segmented)
+                TimeRangePicker(value: $timeRange, interval: interval)
+            }
+        } details: { place in
+            let experiences = place.ingestions.compactMap(\.experience).uniqued()
+                .sorted { $0.sortDateUnwrapped > $1.sortDateUnwrapped }
+            ForEach(experiences) { experience in
+                NavigationLink(value: GlobalNavigationDestination.experience(experience: experience)) {
+                    PlaceDetailRow(
+                        color: experience.ingestionsSorted.first?.substanceColor.swiftUIColor ?? .secondary,
+                        title: experience.titleUnwrapped,
+                        subtitle: experience.distinctUsedSubstanceNames.formatted(.list(type: .and)),
+                        date: experience.sortDateUnwrapped.formatted(date: .abbreviated, time: .omitted)
+                    )
+                }
+            }
+        }
+        .navigationTitle("Map")
+    }
+}
+
 private struct ExperienceMapScreen: View {
     @ObservedObject var experience: Experience
 
     var body: some View {
-        PlacesMap(places: IngestionMapPlace.places(from: experience.ingestionsSorted)) { place in
+        PlacesMap(places: IngestionMapPlace.places(from: experience.ingestionsSorted), style: .pins) {
+            EmptyView()
+        } details: { place in
             ForEach(place.ingestions) { ingestion in
                 PlaceDetailRow(
                     color: ingestion.substanceColor.swiftUIColor,
@@ -40,17 +84,27 @@ private struct ExperienceMapScreen: View {
 }
 
 // A full screen map whose selected place shows what happened there
-private struct PlacesMap<Details: View>: View {
+private struct PlacesMap<Controls: View, Details: View>: View {
     let places: [IngestionMapPlace]
+    let style: IngestionMapStyle
+    @ViewBuilder let controls: Controls
     @ViewBuilder let details: (IngestionMapPlace) -> Details
 
     @State private var position = MapCameraPosition.automatic
     @State private var selectedID: String?
 
     var body: some View {
-        let selected = places.first { $0.id == selectedID }
-        IngestionMap(places: places, position: $position, selection: $selectedID)
+        let selected = style == .pins ? places.first { $0.id == selectedID } : nil
+        IngestionMap(places: places, style: style, position: $position, selection: $selectedID)
             .ignoresSafeArea(edges: .bottom)
+            .safeAreaInset(edge: .top) {
+                if Controls.self != EmptyView.self {
+                    controls
+                        .padding(.horizontal)
+                        .padding(.vertical, 8)
+                        .background(.bar)
+                }
+            }
             .safeAreaInset(edge: .bottom) {
                 if let selected {
                     PlaceCard(place: selected, close: { selectedID = nil }) {
@@ -73,7 +127,7 @@ private struct PlacesMap<Details: View>: View {
             .onAppear {
                 position = .fitting(places)
             }
-            // Changed places are all shown again
+            // A new time range or other changes show all places again
             .onChange(of: places.map(\.id)) { _, ids in
                 withAnimation {
                     position = .fitting(places)

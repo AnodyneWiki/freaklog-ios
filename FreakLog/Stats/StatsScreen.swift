@@ -12,6 +12,10 @@ struct StatsScreen: View {
     @FetchRequest(fetchRequest: PersistenceController.substanceCompanionsRequest())
     var substanceCompanions: FetchedResults<SubstanceCompanion>
 
+    // Locations rather than ingestions, so that editing a location updates the map
+    @FetchRequest(fetchRequest: PersistenceController.personalIngestionLocationsRequest())
+    var ingestionLocations: FetchedResults<ExperienceLocation>
+
     @State private var journal: StatsJournal?
     @State private var toleranceWindows: [ToleranceWindow] = []
     @State private var substancesInIngestionsButNotToleranceChart: [String] = []
@@ -25,6 +29,7 @@ struct StatsScreen: View {
                     journal: journal,
                     toleranceWindows: toleranceWindows,
                     substancesInIngestionsButNotChart: substancesInIngestionsButNotToleranceChart,
+                    mapPlaces: IngestionMapPlace.places(from: ingestionLocations.compactMap(\.ingestion)),
                     isEyeOpen: isEyeOpen
                 )
             } else {
@@ -66,6 +71,7 @@ struct StatsScreenContent: View {
     let journal: StatsJournal
     let toleranceWindows: [ToleranceWindow]
     let substancesInIngestionsButNotChart: [String]
+    let mapPlaces: [IngestionMapPlace]
     let isEyeOpen: Bool
 
     var body: some View {
@@ -88,6 +94,13 @@ struct StatsScreenContent: View {
                     }
                 }
             }
+            if !mapPlaces.isEmpty {
+                Section {
+                    NavigationLink(value: GlobalNavigationDestination.ingestionMap(scope: .journal)) {
+                        IngestionMapOverview(places: mapPlaces)
+                    }
+                }
+            }
         }.navigationTitle("Your Stats")
     }
 }
@@ -98,7 +111,23 @@ struct StatsScreenContent: View {
             journal: .mock,
             toleranceWindows: ToleranceChartPreviewDataProvider.mock1,
             substancesInIngestionsButNotChart: ["2C-B", "DMT"],
+            mapPlaces: [],
             isEyeOpen: true
         )
+    }
+}
+
+// The card of the map: where the user's ingestions were, as a heatmap
+struct IngestionMapOverview: View {
+    let places: [IngestionMapPlace]
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text(places.count == 1 ? "1 Place" : "\(places.count, format: .number) Places")
+                .font(.title2.bold())
+            IngestionMapPreview(places: places, style: .heatmap)
+                .frame(height: 180)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
     }
 }
