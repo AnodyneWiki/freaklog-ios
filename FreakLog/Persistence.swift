@@ -481,13 +481,20 @@ struct PersistenceController {
         return r
     }
 
-    // Ingestions since the date, newest first; with a query only those of substances whose stored or display
-    // name contains it
+    // Ingestions from the first date up to but not including the last (and never after now), newest first; with a
+    // query only those of substances whose stored or display name contains it
     static func ingestionsRequest(
-        since date: Date, substanceMatching query: String? = nil, personalOnly: Bool = false, limit: Int
+        from earliest: Date? = nil, before latest: Date? = nil, substanceMatching query: String? = nil,
+        personalOnly: Bool = false, limit: Int
     ) -> NSFetchRequest<Ingestion> {
         let r = personalOnly ? personalIngestionsRequest() : ingestionsRequest()
-        var predicates = [NSPredicate(format: "time >= %@ AND time <= %@", date as NSDate, Date.now as NSDate)]
+        var predicates = [NSPredicate(format: "time <= %@", Date.now as NSDate)]
+        if let earliest {
+            predicates.append(NSPredicate(format: "time >= %@", earliest as NSDate))
+        }
+        if let latest {
+            predicates.append(NSPredicate(format: "time < %@", latest as NSDate))
+        }
         if let consumer = r.predicate {
             predicates.append(consumer)
         }
@@ -499,19 +506,29 @@ struct PersistenceController {
         return r
     }
 
-    // Experiences whose title or notes contain the text, newest first
-    static func experiencesRequest(containing text: String, limit: Int) -> NSFetchRequest<Experience> {
-        let r = experiencesRequest()
-        r.predicate = NSPredicate(format: "title CONTAINS[cd] %@ OR text CONTAINS[cd] %@", text, text)
-        r.fetchLimit = limit
-        return r
-    }
-
-    // Experiences with an ingestion of a substance whose stored or display name contains the query, newest first
-    static func experiencesRequest(withSubstanceMatching query: String, limit: Int) -> NSFetchRequest<Experience> {
-        let r = experiencesRequest()
-        r.predicate = substancePredicate(matching: query, keyPath: "ANY ingestions.substanceName")
-        r.fetchLimit = limit
+    // Experiences that match every given filter, newest first unless oldestFirst. The text is matched like the
+    // journal's search (each word somewhere in the experience); the substance only against logged substances,
+    // by stored or display name; the dates against sortDate, from the first date up to but not including the last.
+    static func experiencesRequest(
+        matching text: String = "", substance: String = "", favoritesOnly: Bool = false,
+        from earliest: Date? = nil, before latest: Date? = nil, oldestFirst: Bool = false,
+        customSubstances: [CustomSubstance]
+    ) -> NSFetchRequest<Experience> {
+        let r = UnifiedJournalQuery(
+            terms: SearchLogic.unifiedTerms(in: text), customSubstances: customSubstances, favoritesOnly: favoritesOnly
+        ).experiencesRequest(limit: 0)
+        var predicates = [r.predicate].compactMap { $0 }
+        if !substance.isEmpty {
+            predicates.append(substancePredicate(matching: substance, keyPath: "ANY ingestions.substanceName"))
+        }
+        if let earliest {
+            predicates.append(NSPredicate(format: "sortDate >= %@", earliest as NSDate))
+        }
+        if let latest {
+            predicates.append(NSPredicate(format: "sortDate < %@", latest as NSDate))
+        }
+        r.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
+        r.sortDescriptors = [NSSortDescriptor(keyPath: \Experience.sortDate, ascending: oldestFirst)]
         return r
     }
 

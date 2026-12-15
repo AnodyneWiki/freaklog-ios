@@ -178,6 +178,7 @@ struct DynamicTool: FoundationModels.Tool {
   private static func schema(for property: JSONValue) -> DynamicGenerationSchema {
     switch property["type"]?.string {
     case "integer": DynamicGenerationSchema(type: Int.self)
+    case "boolean": DynamicGenerationSchema(type: Bool.self)
     case "array": DynamicGenerationSchema(arrayOf: DynamicGenerationSchema(type: String.self))
     default: DynamicGenerationSchema(type: String.self)
     }

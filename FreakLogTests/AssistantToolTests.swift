@@ -20,9 +20,9 @@ final class AssistantToolTests: XCTestCase {
 
     let found = await toolbox.run(AssistantToolCall(
       id: nil,
-      name: "search_experiences_by_substance",
+      name: "find_experiences",
       arguments: ["substance": "mdm"]))
-    let reference = try XCTUnwrap(found["matches"]?.array?.first?["experience_id"]?.string)
+    let reference = try XCTUnwrap(found["experiences"]?.array?.first?["experience_id"]?.string)
     let details = await toolbox.run(AssistantToolCall(
       id: nil,
       name: "get_experience_details",
@@ -33,6 +33,55 @@ final class AssistantToolTests: XCTestCase {
     XCTAssertEqual(details["ingestions"]?.array?.first?["dose"], .number(100))
     let call = AssistantToolCall(id: nil, name: "get_experience_details", arguments: ["experience_id": .string(reference)])
     XCTAssertEqual(toolbox.progress(for: call), "Reading the session…")
+  }
+
+  func testFindExperiencesFiltersTheWholeJournalAndPages() async throws {
+    let context = PersistenceController(inMemory: true).viewContext
+    let start = Date(timeIntervalSince1970: 1_700_000_000)
+    for day in 0 ..< 60 {
+      let experience = Experience.create(
+        at: start.addingTimeInterval(Double(day) * 24 * 60 * 60),
+        title: "Day \(day)",
+        in: context)
+      experience.isFavorite = day.isMultiple(of: 20)
+      experience.text = day == 3 ? "Saw the northern lights" : ""
+    }
+    try context.save()
+    let toolbox = AssistantToolbox(context: context, includesAnodyneWiki: false)
+    func find(_ arguments: [String: JSONValue]) async -> JSONValue {
+      await toolbox.run(AssistantToolCall(id: nil, name: "find_experiences", arguments: arguments))
+    }
+
+    let favorites = await find(["favorites_only": .bool(true)])
+    XCTAssertEqual(favorites["total_matches"], .number(3))
+    XCTAssertEqual(favorites["experiences"]?.array?.map { $0["title"] }, ["Day 40", "Day 20", "Day 0"])
+    XCTAssertEqual(favorites["next_offset"], .null)
+
+    let firstPage = await find(["limit": .number(50)])
+    XCTAssertEqual(firstPage["total_matches"], .number(60))
+    XCTAssertEqual(firstPage["next_offset"], .number(50))
+    let lastPage = await find(["limit": .number(50), "offset": .number(50)])
+    XCTAssertEqual(lastPage["experiences"]?.array?.count, 10)
+    XCTAssertEqual(lastPage["experiences"]?.array?.last?["title"], "Day 0")
+    XCTAssertEqual(lastPage["next_offset"], .null)
+
+    let oldest = await find(["oldest_first": "true", "limit": .number(1)])
+    XCTAssertEqual(oldest["experiences"]?.array?.first?["title"], "Day 0")
+    let words = await find(["text": "northern LIGHTS"])
+    XCTAssertEqual(words["experiences"]?.array?.map { $0["title"] }, ["Day 3"])
+
+    let formatter = DateFormatter()
+    formatter.dateFormat = "yyyy-MM-dd"
+    let from = formatter.string(from: start.addingTimeInterval(10 * 24 * 60 * 60))
+    let to = formatter.string(from: start.addingTimeInterval(12 * 24 * 60 * 60))
+    let range = await find(["from": .string(from), "to": .string(to)])
+    XCTAssertEqual(range["experiences"]?.array?.map { $0["title"] }, ["Day 12", "Day 11", "Day 10"])
+    let reversed = await find(["from": .string(to), "to": .string(from)])
+    XCTAssertEqual(reversed["status"], "error")
+    let invalid = await find(["from": "last week"])
+    XCTAssertEqual(invalid["status"], "error")
+
+    XCTAssertTrue(toolbox.journalOverview().contains("60 experiences (3 marked as favorites)"))
   }
 
   func testToolsRejectBrokenCalls() async {

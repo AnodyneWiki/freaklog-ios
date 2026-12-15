@@ -5,65 +5,56 @@ import Foundation
 extension AssistantToolbox {
   func journalTools() -> [Tool] {
     let progress = "Looking through your journal…"
+    let dateParameters = [
+      Parameter(name: "from", description: "Only from this day on, as YYYY-MM-DD.", kind: .string),
+      Parameter(name: "to", description: "Only up to and including this day, as YYYY-MM-DD.", kind: .string),
+    ]
+    let pageParameters = [
+      Parameter(
+        name: "limit",
+        description: "How many to return (default \(limits.defaultListLength), at most \(limits.maxListLength)).",
+        kind: .integer),
+      Parameter(
+        name: "offset",
+        description: "How many to skip, to get the next page: next_offset of the last result.",
+        kind: .integer),
+    ]
     return [
       Tool(
-        name: "list_recent_experiences",
-        description: "List the most recent experiences in the journal: reference, title, date, substances. Use it for an overview of recent sessions.",
+        name: "find_experiences",
+        description: "Find experiences (sessions) in the whole journal, newest first, with optional filters that all have to match. Without filters it lists the latest sessions. Returns total_matches and pages of results; next_offset is set when there are more. Each result has the reference, title, date, favorite flag and substances.",
         parameters: [
           Parameter(
-            name: "limit",
-            description: "How many experiences to list (default \(limits.defaultListLength), at most \(limits.maxListLength)).",
-            kind: .integer),
-        ],
+            name: "text",
+            description: "Words to look for anywhere in the session: title, notes, timed notes, ingestion notes, substances, people, places. Every word has to match; quote phrases.",
+            kind: .string),
+          Parameter(
+            name: "substance",
+            description: "Only sessions in which this substance was logged; parts of names match too.",
+            kind: .string),
+          Parameter(name: "favorites_only", description: "Only sessions the user marked as favorites.", kind: .boolean),
+        ] + dateParameters + [
+          Parameter(name: "oldest_first", description: "Start with the oldest session instead of the newest.", kind: .boolean),
+        ] + pageParameters,
         progress: progress,
         run: { [unowned self] arguments in
-          let request = PersistenceController.experiencesRequest(prefetchingIngestions: true)
-          request.fetchLimit = listLength(arguments)
-          return try Self.success(["experiences": .array(context.fetch(request).map(experienceOverview))])
-        }),
-      Tool(
-        name: "search_experiences",
-        description: "Search the titles and notes of the user's experiences for a text. Use it when the user refers to a session by words likely in its title or notes.",
-        parameters: [
-          Parameter(
-            name: "query",
-            description: "Text to look for in titles and notes, ignoring case.",
-            kind: .string,
-            isRequired: true),
-          Parameter(
-            name: "limit",
-            description: "How many matches to return (default \(limits.defaultListLength)).",
-            kind: .integer),
-        ],
-        progress: progress,
-        run: { [unowned self] arguments in
-          let query = arguments.string("query")
-          guard !query.isEmpty else { return Self.error("'query' is required.") }
-          let experiences = try context.fetch(PersistenceController.experiencesRequest(
-            containing: query,
-            limit: listLength(arguments)))
-          return Self.success(["matches": .array(experiences.map { experience in
+          let text = arguments.string("text")
+          let range = try dayRange(arguments)
+          let request = try PersistenceController.experiencesRequest(
+            matching: text,
+            substance: arguments.string("substance"),
+            favoritesOnly: arguments.bool("favorites_only"),
+            from: range.from,
+            before: range.before,
+            oldestFirst: arguments.bool("oldest_first"),
+            customSubstances: context.fetch(PersistenceController.customSubstancesRequest()))
+          return try page(of: request, arguments: arguments, key: "experiences") { experience in
             var overview = experienceOverview(experience).object ?? [:]
-            overview["notes_excerpt"] = AssistantFormat.optionalText(experience.text, limit: 240)
+            if !text.isEmpty {
+              overview["notes_excerpt"] = AssistantFormat.optionalText(experience.text, limit: 240)
+            }
             return .object(overview)
-          })])
-        }),
-      Tool(
-        name: "search_experiences_by_substance",
-        description: "Find the experiences in which a substance was logged, newest first. Use it for questions like 'when did I last take MDMA?'.",
-        parameters: [
-          Parameter(name: "substance", description: "Substance name; parts of names match too.", kind: .string, isRequired: true),
-          Parameter(
-            name: "limit",
-            description: "How many experiences to return (default \(limits.defaultListLength)).",
-            kind: .integer),
-        ],
-        progress: progress,
-        run: { [unowned self] arguments in
-          let substance = arguments.string("substance")
-          guard !substance.isEmpty else { return Self.error("'substance' is required.") }
-          let request = PersistenceController.experiencesRequest(withSubstanceMatching: substance, limit: listLength(arguments))
-          return try Self.success(["matches": .array(context.fetch(request).map(experienceOverview))])
+          }
         }),
       Tool(
         name: "get_experience_details",
@@ -92,42 +83,35 @@ extension AssistantToolbox {
           return experienceDetails(experience, notesLimit: notesLimit)
         }),
       Tool(
-        name: "get_recent_ingestions",
-        description: "List the ingestions of the last N days across all experiences, newest first, optionally of one substance.",
+        name: "find_ingestions",
+        description: "List single ingestions across all experiences, newest first, optionally of one substance and within dates. Returns total_matches and pages of results; next_offset is set when there are more. Use it for doses and times, e.g. 'how much ketamine did I take in March?'.",
         parameters: [
-          Parameter(name: "days_back", description: "How many days to look back (default 30, at most 730).", kind: .integer),
           Parameter(
             name: "substance",
             description: "Only ingestions of this substance; parts of names match too.",
             kind: .string),
-        ],
+        ] + dateParameters + pageParameters,
         progress: progress,
         run: { [unowned self] arguments in
-          let days = arguments.integer("days_back", default: 30, in: 1 ... 730)
+          let range = try dayRange(arguments)
           let request = PersistenceController.ingestionsRequest(
-            since: Date.now.addingTimeInterval(-Double(days) * 24 * 60 * 60),
+            from: range.from,
+            before: range.before,
             substanceMatching: arguments.string("substance"),
-            limit: limits.maxIngestions + 1)
-          let ingestions = try context.fetch(request)
-          return Self.success([
-            "days_back": .number(Double(days)),
-            "count": .number(Double(min(ingestions.count, limits.maxIngestions))),
-            "more_not_listed": .bool(ingestions.count > limits.maxIngestions),
-            "ingestions": .array(ingestions.prefix(limits.maxIngestions).map { ingestionJSON($0, includingExperience: true) }),
-          ])
+            limit: 0)
+          return try page(of: request, arguments: arguments, key: "ingestions") { ingestionJSON($0, includingExperience: true) }
         }),
       Tool(
         name: "get_substance_usage_stats",
-        description: "Count the user's own ingestions per substance over the last N days, most used first, with the first and last time and the days used. Use it for questions about patterns, like 'what have I used most this year?'.",
-        parameters: [
-          Parameter(name: "days_back", description: "How many days to look back (default 90, at most 1825).", kind: .integer),
-        ],
+        description: "Count the user's own ingestions per substance, most used first, with the first and last time and the days used; the whole journal unless limited to dates. Use it for patterns, like 'what have I used most this year?'.",
+        parameters: dateParameters,
         progress: progress,
         run: { [unowned self] arguments in
-          let days = arguments.integer("days_back", default: 90, in: 1 ... 1825)
-          // Every ingestion of the window is needed for counting; the cap only guards against runaway journals
+          let range = try dayRange(arguments)
+          // Every ingestion of the range is needed for counting; the cap only guards against runaway journals
           let request = PersistenceController.ingestionsRequest(
-            since: Date.now.addingTimeInterval(-Double(days) * 24 * 60 * 60),
+            from: range.from,
+            before: range.before,
             personalOnly: true,
             limit: 20001)
           let fetched = try context.fetch(request)
@@ -136,9 +120,9 @@ extension AssistantToolbox {
             .sorted { $0.value.count == $1.value.count ? $0.key < $1.key : $0.value.count > $1.value.count }
           let listed = groups.prefix(limits.maxListLength)
           return Self.success([
-            "days_back": .number(Double(days)),
             "total_ingestions": .number(Double(ingestions.count)),
             "older_ingestions_omitted": .bool(fetched.count > ingestions.count),
+            "substances_not_listed": .number(Double(groups.count - listed.count)),
             "substances": .array(listed.map { name, ingestions in
               let times = ingestions.map(\.timeUnwrapped)
               let days = Set(times.map { Calendar.current.startOfDay(for: $0) })
@@ -153,6 +137,25 @@ extension AssistantToolbox {
           ])
         }),
     ]
+  }
+
+  // How big the journal is, for the instructions, so the model knows how far back its searches can go
+  func journalOverview() -> String {
+    let newest = PersistenceController.experiencesRequest(customSubstances: [])
+    newest.fetchLimit = 1
+    let oldest = PersistenceController.experiencesRequest(oldestFirst: true, customSubstances: [])
+    oldest.fetchLimit = 1
+    let favorites = PersistenceController.experiencesRequest(favoritesOnly: true, customSubstances: [])
+    guard
+      let count = try? context.count(for: PersistenceController.experiencesRequest()),
+      let last = (try? context.fetch(newest))?.first,
+      let first = (try? context.fetch(oldest))?.first
+    else {
+      return "The journal has no experiences yet."
+    }
+    let favoriteCount = (try? context.count(for: favorites)) ?? 0
+    return "The journal has \(count) experiences (\(favoriteCount) marked as favorites), from "
+      + "\(AssistantFormat.date(first.sortDateUnwrapped)) to \(AssistantFormat.date(last.sortDateUnwrapped))."
   }
 
   func experienceOverview(_ experience: Experience) -> JSONValue {
@@ -228,8 +231,36 @@ extension AssistantToolbox {
     return .object(json)
   }
 
-  private func listLength(_ arguments: [String: JSONValue]) -> Int {
-    arguments.integer("limit", default: limits.defaultListLength, in: 1 ... limits.maxListLength)
+  // One page of the request's results with the total, so the model can tell when it has seen all of them
+  private func page<Entity: NSManagedObject>(
+    of request: NSFetchRequest<Entity>,
+    arguments: [String: JSONValue],
+    key: String,
+    transform: (Entity) -> JSONValue)
+    throws -> JSONValue
+  {
+    let total = try context.count(for: request)
+    let offset = arguments.integer("offset", default: 0, in: 0 ... Int(Int32.max))
+    request.fetchOffset = offset
+    request.fetchLimit = arguments.integer("limit", default: limits.defaultListLength, in: 1 ... limits.maxListLength)
+    let results = try context.fetch(request)
+    let nextOffset = offset + results.count
+    return Self.success([
+      "total_matches": .number(Double(total)),
+      "offset": .number(Double(offset)),
+      "next_offset": nextOffset < total ? .number(Double(nextOffset)) : .null,
+      key: .array(results.map(transform)),
+    ])
+  }
+
+  // The from and to days of a call, as the start of the first day and the start of the day after the last
+  private func dayRange(_ arguments: [String: JSONValue]) throws -> (from: Date?, before: Date?) {
+    let from = try arguments.day("from")
+    let to = try arguments.day("to").flatMap { Calendar.current.date(byAdding: .day, value: 1, to: $0) }
+    if let from, let to, to <= from {
+      throw ArgumentError("'to' can't be before 'from'.")
+    }
+    return (from, to)
   }
 
 }
