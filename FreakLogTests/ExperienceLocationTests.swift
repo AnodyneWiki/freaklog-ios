@@ -93,6 +93,28 @@ final class ExperienceLocationTests: XCTestCase {
         XCTAssertEqual(places.map(\.name), ["Home", "Park"])
     }
 
+    func testPinsMergeWhenTheyWouldCoverEachOtherAndSplitWhenZoomedIn() throws {
+        let context = PersistenceController(inMemory: true).viewContext
+        let experience = Experience.create(at: start, in: context)
+        // A few meters apart, the second one twice, and one far away
+        for (index, latitude) in [52.5, 52.5002, 52.5002, 52.51].enumerated() {
+            addIngestion(at: start.addingTimeInterval(Double(index) * 60), to: experience, in: context)
+                .setLocation(Location(name: "Spot \(latitude)", longitude: 13.4, latitude: latitude))
+        }
+        try context.save()
+
+        let places = IngestionMapPlace.places(from: experience.ingestionsSorted)
+        XCTAssertEqual(places.map(\.ingestions.count), [1, 2, 1])
+        // Zoomed out, the two close pins are one, at the place with more ingestions
+        let zoomedOut = IngestionMapPlace.pins(of: places, metersPerPoint: 10)
+        XCTAssertEqual(zoomedOut.map(\.id), [places[1].id, places[2].id])
+        XCTAssertEqual(zoomedOut.first?.ingestions.count, 3)
+        XCTAssertEqual(zoomedOut.first?.name, "Spot 52.5002")
+        // Zoomed in, every place has its pin
+        XCTAssertEqual(IngestionMapPlace.pins(of: places, metersPerPoint: 0.5).map(\.id), places.map(\.id))
+        XCTAssertEqual(IngestionMapPlace.pins(of: places, metersPerPoint: nil).map(\.id), places.map(\.id))
+    }
+
     // MARK: Naming where an experience took place
 
     private typealias Coordinate = LocationSummary.Coordinate

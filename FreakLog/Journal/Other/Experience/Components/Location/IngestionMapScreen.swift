@@ -53,7 +53,7 @@ private struct JournalMapScreen: View {
                         open(.experience(experience: experience))
                     } label: {
                         PlaceDetailRow(
-                            color: experience.ingestionsSorted.first?.substanceColor.swiftUIColor ?? .secondary,
+                            color: SubstanceColor.blend(experience.ingestionsSorted.map(\.substanceColor))?.swiftUIColor ?? .secondary,
                             title: experience.titleUnwrapped,
                             subtitle: experience.distinctUsedSubstanceNames.formatted(.list(type: .and)),
                             // Unless the title already is the date
@@ -104,6 +104,8 @@ private struct PlacesMap<Controls: View, Details: View>: View {
 
     @State private var position = MapCameraPosition.automatic
     @State private var visibleRegion: MKCoordinateRegion?
+    // The zoom the pins are merged for
+    @State private var metersPerPoint: Double?
     @State private var selectedID: String?
     @State private var isAway = false
     @State private var detent = PresentationDetent.medium
@@ -112,9 +114,14 @@ private struct PlacesMap<Controls: View, Details: View>: View {
     private static var collapsed: PresentationDetent { .height(72) }
 
     var body: some View {
-        let selected = style == .pins ? places.first { $0.id == selectedID } : nil
-        IngestionMap(places: places, style: style, position: $position, selection: $selectedID) { region in
+        // A pin for several places at this zoom shows them all
+        let selected = style == .pins && selectedID != nil
+            ? IngestionMapPlace.pins(of: places, metersPerPoint: metersPerPoint).first { $0.id == selectedID }
+            ?? places.first { $0.id == selectedID }
+            : nil
+        IngestionMap(places: places, style: style, position: $position, selection: $selectedID) { region, metersPerPoint in
             visibleRegion = region
+            self.metersPerPoint = metersPerPoint
         }
         .ignoresSafeArea(edges: .bottom)
         .safeAreaInset(edge: .top) {

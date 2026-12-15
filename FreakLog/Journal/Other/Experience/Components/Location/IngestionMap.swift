@@ -7,6 +7,8 @@ struct IngestionMapPlace: Identifiable {
     let coordinate: CLLocationCoordinate2D
     // The name most of its ingestions' locations have
     let name: String
+    // Its substances' colors blended, each as often as it was taken there
+    let color: SubstanceColor
     // Earliest first
     let ingestions: [Ingestion]
 
@@ -31,10 +33,72 @@ struct IngestionMapPlace: Identifiable {
             return IngestionMapPlace(
                 id: id,
                 coordinate: CLLocationCoordinate2D(latitude: latitude, longitude: longitude),
-                name: mostCommon(ingestions.compactMap { $0.location?.nameUnwrapped }) ?? location.nameUnwrapped,
                 ingestions: ingestions
             )
         }
+    }
+
+    // Named and colored after its ingestions
+    init(id: String, coordinate: CLLocationCoordinate2D, ingestions: [Ingestion]) {
+        self.id = id
+        self.coordinate = coordinate
+        self.ingestions = ingestions
+        name = Self.mostCommon(ingestions.compactMap { $0.location?.nameUnwrapped }) ?? ""
+        color = SubstanceColor.blend(ingestions.map(\.substanceColor)) ?? .fallback
+    }
+
+    // How close pins may come on screen before they become one, so that pins for one address with slightly
+    // different coordinates don't stack. Zoomed in far enough, every place has its own pin.
+    static let pinMergeDistance: Double = 14
+
+    // The places as pins at a zoom: places whose pins would nearly cover each other become one, at the place with
+    // the most ingestions, with its id
+    static func pins(of places: [IngestionMapPlace], metersPerPoint: Double?) -> [IngestionMapPlace] {
+        guard let metersPerPoint, places.count > 1 else { return places }
+        let groups = merged(
+            places.map(\.coordinate),
+            weights: places.map(\.ingestions.count),
+            within: pinMergeDistance * metersPerPoint
+        )
+        return groups.map { group in
+            guard group.count > 1 else { return places[group[0]] }
+            let main = places[group[0]]
+            return IngestionMapPlace(
+                id: main.id,
+                coordinate: main.coordinate,
+                ingestions: group.flatMap { places[$0].ingestions }.sorted { $0.timeUnwrapped < $1.timeUnwrapped }
+            )
+        }
+    }
+
+    // Groups of indices of coordinates within the distance of the one with the most weight, which comes first in its
+    // group; the groups are in the order of their earliest coordinate
+    static func merged(
+        _ coordinates: [CLLocationCoordinate2D],
+        weights: [Int],
+        within distance: CLLocationDistance
+    ) -> [[Int]] {
+        let order = coordinates.indices.sorted { weights[$0] != weights[$1] ? weights[$0] > weights[$1] : $0 < $1 }
+        var isTaken = [Bool](repeating: false, count: coordinates.count)
+        var groups: [[Int]] = []
+        for index in order where !isTaken[index] {
+            isTaken[index] = true
+            var group = [index]
+            for other in order where !isTaken[other] && meters(coordinates[index], coordinates[other]) <= distance {
+                isTaken[other] = true
+                group.append(other)
+            }
+            groups.append(group)
+        }
+        return groups.sorted { $0.min() ?? 0 < $1.min() ?? 0 }
+    }
+
+    // Close enough for distances of a few kilometers
+    private static func meters(_ first: CLLocationCoordinate2D, _ second: CLLocationCoordinate2D) -> CLLocationDistance {
+        let metersPerDegree = 111_320.0
+        let dy = (first.latitude - second.latitude) * metersPerDegree
+        let dx = (first.longitude - second.longitude) * metersPerDegree * cos(first.latitude * .pi / 180)
+        return (dx * dx + dy * dy).squareRoot()
     }
 
     func openInMaps() {
@@ -102,25 +166,32 @@ struct IngestionMap: View {
     @Binding var position: MapCameraPosition
     var selection: Binding<String?> = .constant(nil)
     var isInteractive = true
-    // Where the pins are after they stopped moving
-    var onRegionChange: (MKCoordinateRegion) -> Void = { _ in }
+    // Where the pins are after they stopped moving, and the meters one point on screen covers there
+    var onCameraChange: (_ region: MKCoordinateRegion, _ metersPerPoint: Double) -> Void = { _, _ in }
 
     // Where the pins were when they last stopped moving, so the heatmap starts there
     @State private var pinsCamera: MapCamera?
+    // The zoom the pins were merged for, from when the map last stopped moving
+    @State private var metersPerPoint: Double?
+    @State private var width: Double = 0
 
     var body: some View {
         switch style {
         case .pins:
             Map(position: $position, interactionModes: isInteractive ? .all : [], selection: selection) {
-                ForEach(places) { place in
+                ForEach(IngestionMapPlace.pins(of: places, metersPerPoint: metersPerPoint)) { place in
                     Marker(place.name, coordinate: place.coordinate)
-                        .tint(Color.accentColor)
+                        .tint(place.color.swiftUIColor)
                         .tag(place.id)
                 }
             }
+            .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
             .onMapCameraChange(frequency: .onEnd) { context in
                 pinsCamera = context.camera
-                onRegionChange(context.region)
+                guard width > 0 else { return }
+                let metersPerPoint = context.rect.width / width * MKMetersPerMapPointAtLatitude(context.region.center.latitude)
+                self.metersPerPoint = metersPerPoint
+                onCameraChange(context.region, metersPerPoint)
             }
         case .heatmap:
             HeatmapMapView(

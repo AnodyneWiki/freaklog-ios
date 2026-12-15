@@ -197,6 +197,29 @@ extension SubstanceColor {
         oklab.distance(to: other.oklab)
     }
 
+    // One color for several, e.g. a map pin for the substances taken there. The average in OKLab, where mixing
+    // follows how colors look, as vivid as the colors are on average, since averaging different hues grays them out.
+    // When the hues cancel out, the most common color.
+    static func blend(_ colors: [SubstanceColor]) -> SubstanceColor? {
+        guard let first = colors.first else { return nil }
+        if colors.allSatisfy({ $0 == first }) {
+            return first
+        }
+        let labs = colors.map(\.oklab)
+        let count = Double(labs.count)
+        let lightness = labs.map(\.lightness).reduce(0, +) / count
+        let a = labs.map(\.a).reduce(0, +) / count
+        let b = labs.map(\.b).reduce(0, +) / count
+        let chroma = labs.map { ($0.a * $0.a + $0.b * $0.b).squareRoot() }.reduce(0, +) / count
+        guard (a * a + b * b).squareRoot() > 0.02 else {
+            var counts: [SubstanceColor: Int] = [:]
+            colors.forEach { counts[$0, default: 0] += 1 }
+            return colors.max { counts[$0, default: 0] < counts[$1, default: 0] }
+        }
+        let hue = atan2(b, a) * 180 / .pi
+        return OKLab.inGamut(lightness: lightness, chroma: chroma, hue: hue < 0 ? hue + 360 : hue)
+    }
+
     fileprivate var oklab: OKLab {
         let value = Int(hex.dropFirst(), radix: 16) ?? 0
         return OKLab(
