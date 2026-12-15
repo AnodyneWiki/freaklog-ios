@@ -300,11 +300,12 @@ private struct MapControls: View {
     }
 }
 
-// One glass capsule on iOS 26, clear like the tab bar beside it over the map; a material capsule with a shadow before
+// One glass capsule on iOS 26, tinted slightly with the accent color like the tab bar beside it; a material capsule with a
+// shadow before
 private struct MapControlsBackground: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            content.glassEffect(.clear.interactive(), in: .capsule)
+            content.glassEffect(.regular.tint(.accentColor.opacity(0.25)).interactive(), in: .capsule)
         } else {
             content
                 .background(.regularMaterial, in: Capsule())
