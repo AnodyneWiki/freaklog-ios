@@ -21,7 +21,7 @@ extension AssistantToolbox {
         run: { [unowned self] arguments in substanceInfo(arguments.string("name")) }),
       Tool(
         name: "check_interactions",
-        description: "Check every pair of the substances for known interactions (dangerous, unsafe, uncertain) with the app's interaction checker. Pairs without data are listed as no_data, which doesn't mean they are safe.",
+        description: "Check every pair of the substances against the app's interaction list (dangerous, unsafe, uncertain). The list is often incomplete or inaccurate: treat it as a first hint and check the pharmacology. Pairs without data are listed as no_data, which doesn't mean they are safe.",
         parameters: [
           Parameter(
             name: "substances",
@@ -241,7 +241,7 @@ extension AssistantToolbox {
       "substances": AssistantFormat.strings(names),
       "interactions": .array(found),
       "no_data": .array(noData),
-      "note": "From the PsychonautWiki and TripSit interaction data and the user's categories. No data doesn't mean a combination is safe.",
+      "note": "From the PsychonautWiki and TripSit interaction data and the user's categories, which are often incomplete or inaccurate. No data doesn't mean a combination is safe.",
     ]
     if !unrecognized.isEmpty {
       result["unrecognized_substances"] = AssistantFormat.strings(unrecognized)

@@ -9,7 +9,7 @@ final class AssistantConversationTests: XCTestCase {
     let client = ScriptedClient(replies: [
       .success([.completed(AssistantReply(
         text: "",
-        toolCalls: [AssistantToolCall(id: "1", name: "list_recent_experiences", arguments: [:])]))]),
+        toolCalls: [AssistantToolCall(id: "1", name: "find_experiences", arguments: [:])]))]),
       .success([.text("You had "), .text("none."), .completed(AssistantReply(text: "You had none."))]),
     ])
     let conversation = APIConversation(client: client, model: "m", system: "s", toolbox: makeToolbox(), maxOutputTokens: nil)
@@ -23,7 +23,7 @@ final class AssistantConversationTests: XCTestCase {
     }
     XCTAssertEqual(
       events,
-      ["start:list_recent_experiences", "text:You had ", "text:none.", "completed:You had none."])
+      ["start:find_experiences", "text:You had ", "text:none.", "completed:You had none."])
     XCTAssertEqual(conversation.history.count, 4)
     XCTAssertEqual(client.requests.last?.messages.count, 3)
     guard case .toolResults(let results) = conversation.history[2] else { return XCTFail("No tool results") }
@@ -35,11 +35,13 @@ final class AssistantConversationTests: XCTestCase {
     let replies = Array(repeating: ScriptedClient.Reply.success([.completed(AssistantReply(text: "Answer"))]), count: 2)
     let client = ScriptedClient(replies: replies)
     let conversation = APIConversation(client: client, model: "first", system: "s", toolbox: makeToolbox(), maxOutputTokens: nil)
-    for try await _ in conversation.send("First question") {}
+    for try await _ in conversation.send("First question") { }
     conversation.switchModel(to: "second")
-    for try await _ in conversation.send("Follow-up") {}
+    for try await _ in conversation.send("Follow-up") { }
     XCTAssertEqual(client.requests.map(\.model), ["first", "second"])
-    XCTAssertEqual(client.requests.last?.messages, [.user("First question"), .assistant(AssistantReply(text: "Answer")), .user("Follow-up")])
+    XCTAssertEqual(
+      client.requests.last?.messages,
+      [.user("First question"), .assistant(AssistantReply(text: "Answer")), .user("Follow-up")])
   }
 
   func testAFailedTurnKeepsItsTextAndCanBeRetried() async throws {
@@ -73,28 +75,32 @@ final class AssistantConversationTests: XCTestCase {
     XCTAssertTrue(instructions.contains("\"experience_id\":\"e1\""))
   }
 
-  func testWebAccessInstructionsReflectWhatTheChatCanDo() {
+  func testInstructionsReflectWhatTheChatCanDo() {
     let toolbox = makeToolbox()
     let disabled = AssistantInstructions.text(for: nil, toolbox: toolbox)
     XCTAssertTrue(disabled.contains("Web Access is off"))
+    XCTAssertTrue(disabled.contains("The journal has no experiences yet."))
     XCTAssertFalse(disabled.contains("lookup_anodyne_wiki"))
+    XCTAssertFalse(disabled.contains("search_web"))
 
     let anodyneOnly = AssistantToolbox(
       context: toolbox.context, includesAnodyneWiki: true, includesWebAccess: false)
     let anodyneInstructions = AssistantInstructions.text(for: nil, toolbox: anodyneOnly)
-    XCTAssertTrue(anodyneInstructions.contains("check AnodyneWiki first"))
-    XCTAssertTrue(anodyneInstructions.contains("user annotations (user_notes"))
-    XCTAssertTrue(anodyneInstructions.contains("When asked about subjective effects"))
+    XCTAssertTrue(anodyneInstructions.contains("lookup_anodyne_wiki"))
+    XCTAssertTrue(anodyneInstructions.contains("user_notes"))
     XCTAssertTrue(anodyneInstructions.contains("Web Access is off"))
 
     let searchable = AssistantToolbox(
       context: toolbox.context, includesAnodyneWiki: true, includesWebAccess: true)
     let enabled = AssistantInstructions.text(for: nil, toolbox: searchable)
-    XCTAssertTrue(enabled.contains("check AnodyneWiki first"))
-    XCTAssertTrue(enabled.contains("the app's data and AnodyneWiki are missing or incomplete"))
-    XCTAssertTrue(enabled.contains("Use lookup_wikipedia first as your primary web source"))
-    XCTAssertTrue(enabled.contains("Use search_web only as a fallback"))
-    XCTAssertTrue(enabled.contains("not a general-purpose chatbot"))
+    XCTAssertTrue(enabled.contains("the app's data and AnodyneWiki don't cover"))
+    XCTAssertTrue(enabled.contains("Try lookup_wikipedia first and search_web only when"))
+    XCTAssertFalse(enabled.contains("Web Access is off"))
+    // Every tool the instructions name exists
+    let named = enabled.matches(of: /\b[a-z]+(?:_[a-z]+)+\b/).map { String($0.output) }
+    for name in Set(named).subtracting(["user_notes", "no_data", "total_matches", "next_offset", "notes_truncated"]) {
+      XCTAssertNotNil(searchable.tool(named: name), name)
+    }
   }
 
   private func makeToolbox() -> AssistantToolbox {
