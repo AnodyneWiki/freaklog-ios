@@ -2,10 +2,10 @@ import MapKit
 import SwiftUI
 
 // A heatmap drawn by MapKit as part of the map, the way map heatmap layers usually work: for each tile, every
-// place adds a Gaussian of a fixed size on screen, the sum is divided by the hottest spot at that zoom so that tiles
-// agree, and a color ramp turns it into color. MapKit stretches the drawn tiles while the map moves and draws them
-// again for the new zoom, so the heat stays on the map and below its labels. SwiftUI's Map can't draw custom
-// overlays, so this one is an MKMapView.
+// place adds a smooth bump, the sum is divided by the hottest spot at that zoom so that tiles agree, and a color ramp
+// turns it into color. MapKit stretches the drawn tiles while the map moves and draws them again for the new zoom, so
+// the heat stays on the map and below its labels. SwiftUI's Map can't draw custom overlays, so this one is an
+// MKMapView.
 enum IngestionHeatmap {
     // A place in map points (MKMapPoint) with how much it counts
     struct Point: Sendable {
@@ -14,9 +14,18 @@ enum IngestionHeatmap {
         let weight: Double
     }
 
-    // The spread of the heat around a place, in points on screen, and how far out it is still drawn
-    static let spread: Double = 13
-    static let reach: Double = 3 * spread
+    // How far the heat of a place reaches on screen when zoomed out. Zoomed in past a screen point covering
+    // `growthStart` meters, it grows a little with every step, so the heat doesn't shrink to dots between the streets
+    // and nearby places still run together.
+    static let reach: Double = 36
+    static let growthStart: CLLocationDistance = 500
+    static let growth = 0.25
+
+    // The reach in map points at a zoom (screen points per map point)
+    static func reach(zoomScale: Double, metersPerMapPoint: Double) -> Double {
+        let metersPerPoint = metersPerMapPoint / zoomScale
+        return reach * pow(max(1, growthStart / metersPerPoint), growth) / zoomScale
+    }
 
     // Logarithmic, so the place with by far the most ingestions doesn't hide all others
     static func points(of places: [IngestionMapPlace]) -> [Point] {
@@ -24,6 +33,22 @@ enum IngestionHeatmap {
             let point = MKMapPoint(place.coordinate)
             return Point(x: point.x, y: point.y, weight: log2(1 + Double(place.ingestions.count)))
         }
+    }
+
+    // The meters a map point covers where the places are, so their heat has the same size on the ground everywhere
+    static func metersPerMapPoint(around places: [IngestionMapPlace]) -> Double {
+        let latitudes = places.map(\.coordinate.latitude).sorted()
+        return MKMetersPerMapPointAtLatitude(latitudes.isEmpty ? 0 : latitudes[latitudes.count / 2])
+    }
+
+    // The heat of a place at a squared distance: a bell like a Gaussian that flattens out to zero at the edge of its
+    // reach, so its end can't be seen even with faint heat lifted by the cube root in `share`
+    @inline(__always)
+    static func kernel(squaredDistance: Double, squaredReach: Double) -> Double {
+        let rest = 1 - squaredDistance / squaredReach
+        guard rest > 0 else { return 0 }
+        let squared = rest * rest
+        return squared * squared
     }
 
     // The heat at the centers of a grid of samples `spacing` apart, starting half a sample in from the origin
@@ -34,32 +59,32 @@ enum IngestionHeatmap {
         columns: Int,
         rows: Int,
         spacing: Double,
-        sigma: Double
+        reach: Double
     ) -> [Double] {
         var values = [Double](repeating: 0, count: columns * rows)
-        let reach = 3 * sigma
-        let factor = -1 / (2 * sigma * sigma)
-        var columnWeights: [Double] = []
-        var rowWeights: [Double] = []
-        for point in points {
-            let firstColumn = max(0, Int(((point.x - reach - originX) / spacing - 0.5).rounded(.up)))
-            let lastColumn = min(columns - 1, Int(((point.x + reach - originX) / spacing - 0.5).rounded(.down)))
-            let firstRow = max(0, Int(((point.y - reach - originY) / spacing - 0.5).rounded(.up)))
-            let lastRow = min(rows - 1, Int(((point.y + reach - originY) / spacing - 0.5).rounded(.down)))
-            guard firstColumn <= lastColumn, firstRow <= lastRow else { continue }
-            // The Gaussian separates into a factor per column and one per row
-            columnWeights = (firstColumn ... lastColumn).map { column in
-                let dx = originX + (Double(column) + 0.5) * spacing - point.x
-                return exp(dx * dx * factor)
-            }
-            rowWeights = (firstRow ... lastRow).map { row in
-                let dy = originY + (Double(row) + 0.5) * spacing - point.y
-                return point.weight * exp(dy * dy * factor)
-            }
-            for (rowOffset, rowWeight) in rowWeights.enumerated() {
-                let start = (firstRow + rowOffset) * columns + firstColumn
-                for (columnOffset, columnWeight) in columnWeights.enumerated() {
-                    values[start + columnOffset] += rowWeight * columnWeight
+        let squaredReach = reach * reach
+        values.withUnsafeMutableBufferPointer { values in
+            var squaredColumnDistances = [Double](repeating: 0, count: columns)
+            for point in points {
+                let firstColumn = max(0, Int(((point.x - reach - originX) / spacing - 0.5).rounded(.up)))
+                let lastColumn = min(columns - 1, Int(((point.x + reach - originX) / spacing - 0.5).rounded(.down)))
+                let firstRow = max(0, Int(((point.y - reach - originY) / spacing - 0.5).rounded(.up)))
+                let lastRow = min(rows - 1, Int(((point.y + reach - originY) / spacing - 0.5).rounded(.down)))
+                guard firstColumn <= lastColumn, firstRow <= lastRow else { continue }
+                for column in firstColumn ... lastColumn {
+                    let dx = originX + (Double(column) + 0.5) * spacing - point.x
+                    squaredColumnDistances[column] = dx * dx
+                }
+                for row in firstRow ... lastRow {
+                    let dy = originY + (Double(row) + 0.5) * spacing - point.y
+                    let squaredRowDistance = dy * dy
+                    let start = row * columns
+                    for column in firstColumn ... lastColumn {
+                        values[start + column] += point.weight * kernel(
+                            squaredDistance: squaredColumnDistances[column] + squaredRowDistance,
+                            squaredReach: squaredReach
+                        )
+                    }
                 }
             }
         }
@@ -67,9 +92,8 @@ enum IngestionHeatmap {
     }
 
     // The hottest spot, which is at one of the places
-    static func hottest(of points: [Point], sigma: Double) -> Double {
-        let reach = 3 * sigma
-        let factor = -1 / (2 * sigma * sigma)
+    static func hottest(of points: [Point], reach: Double) -> Double {
+        let squaredReach = reach * reach
         // Places in cells as large as the reach, so only neighboring cells need to be looked at
         var cells: [SIMD2<Int>: [Point]] = [:]
         func cell(_ point: Point) -> SIMD2<Int> {
@@ -86,7 +110,7 @@ enum IngestionHeatmap {
                 for dy in -1 ... 1 {
                     for other in cells[center &+ SIMD2(dx, dy)] ?? [] {
                         let x = other.x - point.x, y = other.y - point.y
-                        sum += other.weight * exp((x * x + y * y) * factor)
+                        sum += other.weight * kernel(squaredDistance: x * x + y * y, squaredReach: squaredReach)
                     }
                 }
             }
@@ -121,10 +145,11 @@ enum IngestionHeatmap {
         }
     }()
 
-    // The share of the hottest spot a heat value is shown as. The square root lifts places with few ingestions.
+    // The share of the hottest spot a heat value is shown as. The cube root lifts places with few ingestions, which
+    // matters most zoomed in, where they no longer run together with the busy ones.
     static func share(of heat: Double, hottest: Double) -> Double {
         guard hottest > 0 else { return 0 }
-        return min(heat / hottest, 1).squareRoot()
+        return cbrt(min(heat / hottest, 1))
     }
 
     static func image(heat: [Double], columns: Int, rows: Int, hottest: Double) -> CGImage? {
@@ -155,54 +180,60 @@ fileprivate final class HeatmapOverlay: NSObject, MKOverlay {
 fileprivate final class HeatmapRenderer: MKOverlayRenderer, @unchecked Sendable {
     private let lock = NSLock()
     private var points: [IngestionHeatmap.Point] = []
+    private var metersPerMapPoint: Double = 1
     private var hottestByZoom: [MKZoomScale: Double] = [:]
-    // Screen points per sample; the image is smoothed when it is drawn larger
+    // Screen points per sample at least, and samples per reach at least; the image is smoothed when it is drawn larger
     private let pointsPerSample: Double = 1.5
+    private let samplesPerReach: Double = 24
 
-    func setPoints(_ points: [IngestionHeatmap.Point]) {
+    func setPoints(_ points: [IngestionHeatmap.Point], metersPerMapPoint: Double) {
         lock.withLock {
             self.points = points
+            self.metersPerMapPoint = metersPerMapPoint
             hottestByZoom = [:]
         }
         setNeedsDisplay()
     }
 
-    private func pointsAndHottest(zoomScale: MKZoomScale) -> ([IngestionHeatmap.Point], Double) {
+    private func state(zoomScale: MKZoomScale) -> (points: [IngestionHeatmap.Point], reach: Double, hottest: Double) {
         lock.withLock {
-            let sigma = IngestionHeatmap.spread / zoomScale
+            let reach = IngestionHeatmap.reach(zoomScale: zoomScale, metersPerMapPoint: metersPerMapPoint)
             if hottestByZoom[zoomScale] == nil {
-                hottestByZoom[zoomScale] = IngestionHeatmap.hottest(of: points, sigma: sigma)
+                hottestByZoom[zoomScale] = IngestionHeatmap.hottest(of: points, reach: reach)
             }
-            return (points, hottestByZoom[zoomScale] ?? 0)
+            return (points, reach, hottestByZoom[zoomScale] ?? 0)
         }
     }
 
     override func draw(_ mapRect: MKMapRect, zoomScale: MKZoomScale, in context: CGContext) {
-        let (points, hottest) = pointsAndHottest(zoomScale: zoomScale)
-        let sigma = IngestionHeatmap.spread / zoomScale
-        let reach = 3 * sigma
+        let (points, reach, hottest) = state(zoomScale: zoomScale)
         let nearby = points.filter { point in
             point.x > mapRect.minX - reach && point.x < mapRect.maxX + reach
                 && point.y > mapRect.minY - reach && point.y < mapRect.maxY + reach
         }
         guard !nearby.isEmpty else { return }
-        let spacing = pointsPerSample / zoomScale
-        let columns = max(1, Int((mapRect.width / spacing).rounded(.up)))
-        let rows = max(1, Int((mapRect.height / spacing).rounded(.up)))
+        // A wide reach is smooth, so it needs fewer samples
+        let spacing = max(pointsPerSample / zoomScale, reach / samplesPerReach)
+        // A sample more on every side, cut off when drawn, so the smoothing of the stretched image doesn't show
+        // where tiles meet
+        let columns = Int((mapRect.width / spacing).rounded(.up)) + 2
+        let rows = Int((mapRect.height / spacing).rounded(.up)) + 2
+        let origin = MKMapPoint(x: mapRect.minX - spacing, y: mapRect.minY - spacing)
         let heat = IngestionHeatmap.heat(
             of: nearby,
-            originX: mapRect.minX,
-            originY: mapRect.minY,
+            originX: origin.x,
+            originY: origin.y,
             columns: columns,
             rows: rows,
             spacing: spacing,
-            sigma: sigma
+            reach: reach
         )
         guard let image = IngestionHeatmap.image(heat: heat, columns: columns, rows: rows, hottest: hottest)
         else { return }
-        let rect = rect(for: MKMapRect(x: mapRect.minX, y: mapRect.minY, width: Double(columns) * spacing, height: Double(rows) * spacing))
+        let rect = rect(for: MKMapRect(origin: origin, size: MKMapSize(width: Double(columns) * spacing, height: Double(rows) * spacing)))
         // The image's first row is the tile's top, and map points grow downwards
         context.saveGState()
+        context.clip(to: self.rect(for: mapRect))
         context.interpolationQuality = .high
         context.translateBy(x: rect.minX, y: rect.maxY)
         context.scaleBy(x: 1, y: -1)
@@ -244,7 +275,10 @@ struct HeatmapMapView: UIViewRepresentable {
         let ids = places.map { "\($0.id) \($0.ingestions.count)" }
         if ids != coordinator.placeIDs {
             coordinator.placeIDs = ids
-            coordinator.renderer.setPoints(IngestionHeatmap.points(of: places))
+            coordinator.renderer.setPoints(
+                IngestionHeatmap.points(of: places),
+                metersPerMapPoint: IngestionHeatmap.metersPerMapPoint(around: places)
+            )
         }
 
         let target: Target? = if let camera = position.camera {
