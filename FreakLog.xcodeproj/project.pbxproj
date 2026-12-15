@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		DEFFDED516133EC76CB3E85C /* IngestionMapPlaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D7128EF378837B770538288 /* IngestionMapPlaceTests.swift */; };
 		CF4938D95B1B2AD763F30F78 /* IngestionHeatmapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D301A463AB680C4A431698C /* IngestionHeatmapTests.swift */; };
+		A6D7F2039AECDA9243AB8CC9 /* TimeRangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DEAF36180FA491E0C7A5441 /* TimeRangeTests.swift */; };
 		D8DE19A89E176971EC882969 /* IngestionHeatmap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 304A05D001C444531E6AA6EC /* IngestionHeatmap.swift */; };
 		69190DB36B5DB1C5203AFC50 /* ExperienceLocationSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABBB194AF51CA5E11CFB4C17 /* ExperienceLocationSection.swift */; };
 		3C59F6FE1307508CBA9A63C9 /* IngestionMapScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA050B5D682A03D744F89B2C /* IngestionMapScreen.swift */; };
@@ -496,6 +497,7 @@
 /* Begin PBXFileReference section */
 		2D7128EF378837B770538288 /* IngestionMapPlaceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionMapPlaceTests.swift; sourceTree = "<group>"; };
 		5D301A463AB680C4A431698C /* IngestionHeatmapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionHeatmapTests.swift; sourceTree = "<group>"; };
+		7DEAF36180FA491E0C7A5441 /* TimeRangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeRangeTests.swift; sourceTree = "<group>"; };
 		304A05D001C444531E6AA6EC /* IngestionHeatmap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionHeatmap.swift; sourceTree = "<group>"; };
 		ABBB194AF51CA5E11CFB4C17 /* ExperienceLocationSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperienceLocationSection.swift; sourceTree = "<group>"; };
 		AA050B5D682A03D744F89B2C /* IngestionMapScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionMapScreen.swift; sourceTree = "<group>"; };
@@ -1753,6 +1755,7 @@
 			children = (
 				2D7128EF378837B770538288 /* IngestionMapPlaceTests.swift */,
 				5D301A463AB680C4A431698C /* IngestionHeatmapTests.swift */,
+				7DEAF36180FA491E0C7A5441 /* TimeRangeTests.swift */,
 				0FE264D7DF69165310B6AD65 /* ExperienceLocationTests.swift */,
 				99BB092F1DFA4B0ECA850563 /* Backup v1.json */,
 				B0DFAA759F8B4CF783A9B54A /* Backup v2.json */,
@@ -2283,6 +2286,7 @@
 			files = (
 				DEFFDED516133EC76CB3E85C /* IngestionMapPlaceTests.swift in Sources */,
 				CF4938D95B1B2AD763F30F78 /* IngestionHeatmapTests.swift in Sources */,
+				A6D7F2039AECDA9243AB8CC9 /* TimeRangeTests.swift in Sources */,
 				70839027A6F049A74FCB3981 /* ExperienceLocationTests.swift in Sources */,
 				22C139D710DE3F671BCEBF59 /* AssistantProviderTests.swift in Sources */,
 				AB640396DCE202D3D39FF945 /* AssistantMarkdownTests.swift in Sources */,

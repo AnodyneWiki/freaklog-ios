@@ -32,7 +32,7 @@ enum TimeRange: Hashable {
     case .last26Weeks: "Last 26 Weeks"
     case .last12Months: "Last 12 Months"
     case .all: "All"
-    case .custom: "Chosen Dates"
+    case .custom: "Chosen Months"
     }
   }
 
@@ -90,6 +90,16 @@ enum TimeRange: Hashable {
     case .last12Months: return "in the last 12 months"
     case .all: return "since \(calendar.component(.year, from: interval.start))"
     case .custom:
+      // Whole months, as they are chosen, are named by month
+      let isMonths = [interval.start, interval.end].allSatisfy { calendar.dateInterval(of: .month, for: $0)?.start == $0 }
+      if isMonths {
+        let lastMonth = calendar.date(byAdding: .month, value: -1, to: interval.end) ?? interval.end
+        let format = Date.FormatStyle.dateTime.month(.abbreviated).year()
+        if calendar.isDate(interval.start, equalTo: lastMonth, toGranularity: .month) {
+          return "in \(interval.start.formatted(format))"
+        }
+        return "from \(interval.start.formatted(format)) to \(lastMonth.formatted(format))"
+      }
       let lastDay = calendar.date(byAdding: .day, value: -1, to: interval.end) ?? interval.end
       let format = Date.FormatStyle.dateTime.day().month(.abbreviated).year()
       if calendar.isDate(interval.start, inSameDayAs: lastDay) {
@@ -99,11 +109,10 @@ enum TimeRange: Hashable {
     }
   }
 
-  // Whole days from the first to the last date
-  static func days(from first: Date, to last: Date, calendar: Calendar = .current) -> TimeRange {
-    let start = calendar.startOfDay(for: min(first, last))
-    let lastDay = calendar.startOfDay(for: max(first, last))
-    let end = calendar.date(byAdding: .day, value: 1, to: lastDay) ?? lastDay
+  // Whole months from the month of the first date to the month of the last
+  static func months(from first: Date, to last: Date, calendar: Calendar = .current) -> TimeRange {
+    let start = calendar.dateInterval(of: .month, for: min(first, last))?.start ?? min(first, last)
+    let end = calendar.dateInterval(of: .month, for: max(first, last))?.end ?? max(first, last)
     return .custom(DateInterval(start: start, end: end))
   }
 }

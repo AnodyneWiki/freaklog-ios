@@ -265,7 +265,7 @@ private struct MapControls: View {
                     Text(range.title).tag(Optional(range))
                 }
             }
-            Button("Choose Dates…", systemImage: "calendar") {
+            Button("Choose Months…", systemImage: "calendar") {
                 isChoosingDates = true
             }
         } label: {
