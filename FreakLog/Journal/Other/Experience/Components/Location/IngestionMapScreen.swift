@@ -28,7 +28,7 @@ private struct JournalMapScreen: View {
     private var locations: FetchedResults<ExperienceLocation>
 
     @State private var style = IngestionMapStyle.pins
-    @State private var timeRange = TimeRange.years
+    @State private var timeRange = TimeRange.all
 
     var body: some View {
         let ingestions = locations.compactMap(\.ingestion)

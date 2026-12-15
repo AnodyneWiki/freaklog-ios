@@ -1,16 +1,17 @@
 import Foundation
 
-// The span of the statistics: the last days, weeks or months up to now, all years, or chosen dates
+// The span of the statistics: the last days, weeks or months up to now, all of it, or chosen dates
 enum TimeRange: Hashable {
   case last14Days
   case last8Weeks
   case last26Weeks
   case last12Months
-  case years
+  // Every year with entries
+  case all
   // Whole days, from the start of the first to the end of the last
   case custom(DateInterval)
 
-  static let presets: [TimeRange] = [.last14Days, .last8Weeks, .last26Weeks, .last12Months, .years]
+  static let presets: [TimeRange] = [.last14Days, .last8Weeks, .last26Weeks, .last12Months, .all]
 
   var label: String {
     switch self {
@@ -18,8 +19,20 @@ enum TimeRange: Hashable {
     case .last8Weeks: "8W"
     case .last26Weeks: "26W"
     case .last12Months: "12M"
-    case .years: "Years"
+    case .all: "All"
     case .custom: "Custom"
+    }
+  }
+
+  // The label spelled out, for menus
+  var title: String {
+    switch self {
+    case .last14Days: "Last 14 Days"
+    case .last8Weeks: "Last 8 Weeks"
+    case .last26Weeks: "Last 26 Weeks"
+    case .last12Months: "Last 12 Months"
+    case .all: "All"
+    case .custom: "Chosen Dates"
     }
   }
 
@@ -43,7 +56,7 @@ enum TimeRange: Hashable {
       return last(26, .weekOfYear)
     case .last12Months:
       return last(12, .month)
-    case .years:
+    case .all:
       let current = last(1, .year)
       let first = earliest.flatMap { calendar.dateInterval(of: .year, for: min($0, now))?.start }
       return DateInterval(start: min(first ?? current.start, current.start), end: current.end)
@@ -58,7 +71,7 @@ enum TimeRange: Hashable {
     case .last14Days: return .day
     case .last8Weeks, .last26Weeks: return .weekOfYear
     case .last12Months: return .month
-    case .years: return .year
+    case .all: return .year
     case .custom:
       let days = interval.duration / (24 * 60 * 60)
       if days <= 31 { return .day }
@@ -75,7 +88,7 @@ enum TimeRange: Hashable {
     case .last8Weeks: return "in the last 8 weeks"
     case .last26Weeks: return "in the last 26 weeks"
     case .last12Months: return "in the last 12 months"
-    case .years: return "since \(calendar.component(.year, from: interval.start))"
+    case .all: return "since \(calendar.component(.year, from: interval.start))"
     case .custom:
       let lastDay = calendar.date(byAdding: .day, value: -1, to: interval.end) ?? interval.end
       let format = Date.FormatStyle.dateTime.day().month(.abbreviated).year()
