@@ -147,12 +147,7 @@ struct DosageStatChart: View {
     let component = resolution.component
     guard let first = firstPeriod, let current = calendar.dateInterval(of: component, for: .now)?.start
     else { return Summary() }
-    let visible: DateInterval
-    if ChartScrolling.isAvailable {
-      visible = DateInterval(start: position, duration: visibleLength)
-    } else {
-      visible = DateInterval(start: first, end: calendar.date(byAdding: component, value: 1, to: current) ?? current)
-    }
+    let visible = DateInterval(start: position, duration: visibleLength)
     var summary = Summary()
     var periodStart = calendar.dateInterval(of: component, for: visible.start)?.start ?? visible.start
     // A period cut off at the edge still sets the height
@@ -336,25 +331,10 @@ private struct DosageBars: View, Equatable {
   }
 
   // A tap selects; drags stay with scrolling
-  @ViewBuilder
   private func tapSelectable(_ chart: some View) -> some View {
-    if #available(iOS 17.0, *) {
-      chart.chartGesture { proxy in
-        SpatialTapGesture().onEnded { value in
-          select(proxy.value(atX: value.location.x, as: Date.self))
-        }
-      }
-    } else {
-      chart.chartOverlay { proxy in
-        GeometryReader { geometry in
-          Rectangle().fill(.clear).contentShape(Rectangle())
-            .gesture(
-              SpatialTapGesture().onEnded { value in
-                let x = value.location.x - geometry[proxy.plotAreaFrame].origin.x
-                select(proxy.value(atX: x, as: Date.self))
-              }
-            )
-        }
+    chart.chartGesture { proxy in
+      SpatialTapGesture().onEnded { value in
+        select(proxy.value(atX: value.location.x, as: Date.self))
       }
     }
   }

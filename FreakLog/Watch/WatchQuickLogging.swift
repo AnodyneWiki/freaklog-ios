@@ -80,7 +80,7 @@ enum WatchQuickLogging {
     let wantsLiveActivity = UserDefaults.standard
       .object(forKey: PersistenceController.shouldAutomaticallyStartLiveActivityKey) as? Bool ?? true
     if
-      #available(iOS 16.2, *), let experienceID = result.createdExperienceID,
+      let experienceID = result.createdExperienceID,
       let experience = try? context.existingObject(with: experienceID) as? Experience,
       wantsLiveActivity, LiveActivities.areAvailable, !ActivityManager.shared.isActivityActive, experience.isCurrent
     {

@@ -26,4 +26,4 @@ For substance information, we recommend [AnodyneWiki](https://anodyne.wiki), wit
 
 ## Building
 
-Open `FreakLog.xcodeproj` in Xcode. Targets iOS 16.2 and watchOS 10+; dependencies via Swift Package Manager.
+Open `FreakLog.xcodeproj` in Xcode. Targets iOS 17 and watchOS 10+; dependencies via Swift Package Manager.

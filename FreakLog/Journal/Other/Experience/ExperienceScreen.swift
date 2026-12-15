@@ -164,7 +164,6 @@ struct ExperienceScreen: View {
         }
     }
 
-    @available(iOS 16.2, *)
     private func startLiveActivity() {
         Task {
             await ActivityManager.shared.show(experience)
@@ -241,11 +240,9 @@ struct ExperienceScreen: View {
                             heartRatePhase: heartRatePhase,
                             onRetryHeartRate: { heartRateReloadCount += 1 }
                         )
-                        if #available(iOS 16.2, *) {
-                            // The button itself follows whether the user allows live activities
-                            if !ProcessInfo.processInfo.isiOSAppOnMac, isCurrent && timelineModel.isWorthDrawing {
-                                LiveActivityButton(experience: experience, startLiveActivity: startLiveActivity)
-                            }
+                        // The button itself follows whether the user allows live activities
+                        if !ProcessInfo.processInfo.isiOSAppOnMac, isCurrent && timelineModel.isWorthDrawing {
+                            LiveActivityButton(experience: experience, startLiveActivity: startLiveActivity)
                         }
                     } header: {
                         HStack {

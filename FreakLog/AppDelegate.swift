@@ -42,9 +42,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, ObservableObject, UNUserNoti
             let persistence = PersistenceController.shared
             try persistence.loadData()
             try persistence.runPendingMigrations()
-            if #available(iOS 16.2, *) {
-                _ = ActivityManager.shared
-            }
+            _ = ActivityManager.shared
             isJournalReady = true
             PhoneWatchSession.shared.activate()
             retryPendingWebhookDeletions()

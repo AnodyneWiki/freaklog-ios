@@ -3,16 +3,14 @@ import CoreData
 import Foundation
 
 enum LiveActivities {
-    // Live activities need iOS 16.2, don't run on Mac and can be turned off by the user.
+    // Live activities don't run on Mac and can be turned off by the user.
     @MainActor static var areAvailable: Bool {
-        guard #available(iOS 16.2, *) else { return false }
-        return ActivityManager.shared.areActivitiesAvailable
+        ActivityManager.shared.areActivitiesAvailable
     }
 }
 
 // Runs the live activity of one experience. Once started it follows that experience by itself:
 // every change to the journal or the timeline settings redraws it, and deleting the experience ends it.
-@available(iOS 16.2, *)
 @MainActor
 class ActivityManager: ObservableObject {
     static let shared = ActivityManager()

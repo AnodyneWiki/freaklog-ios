@@ -292,13 +292,8 @@ struct StatisticsScreenContent: View {
 
 extension View {
   // The controls sit right below the navigation bar, like a toolbar
-  @ViewBuilder
   fileprivate func scrollContentMarginsTop() -> some View {
-    if #available(iOS 17.0, *) {
-      contentMargins(.top, 0, for: .scrollContent)
-    } else {
-      self
-    }
+    contentMargins(.top, 0, for: .scrollContent)
   }
 }
 

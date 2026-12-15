@@ -1,7 +1,6 @@
 import ActivityKit
 import SwiftUI
 
-@available(iOS 16.2, *)
 struct LiveActivityButton: View {
     let experience: Experience
     let startLiveActivity: () -> Void
@@ -48,7 +47,6 @@ struct LiveActivityButton: View {
     }
 }
 
-@available(iOS 16.2, *)
 #Preview {
     List {
         LiveActivityButton(experience: Experience(context: PersistenceController.preview.viewContext), startLiveActivity: {})

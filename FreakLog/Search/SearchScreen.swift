@@ -150,11 +150,7 @@ struct SearchScreen: View {
                     }
                 }
         } else if isEyeOpen {
-            if #available(iOS 16.4, *) {
-                searchableResults.searchScopes($scope, activation: .onSearchPresentation) { scopeOptions }
-            } else {
-                searchableResults.searchScopes($scope) { scopeOptions }
-            }
+            searchableResults.searchScopes($scope, activation: .onSearchPresentation) { scopeOptions }
         } else {
             searchableResults
         }
@@ -170,14 +166,10 @@ struct SearchScreen: View {
         if #available(iOS 26, *), !startsInJournal {
             // The Substances tab is the search tab, which places its field where the tab bar is
             results.searchable(text: $searchText, isPresented: $isSearchPresented, prompt: searchPrompt)
-        } else if #available(iOS 17, *) {
+        } else {
             results.searchable(
                 text: $searchText, isPresented: $isSearchPresented,
                 placement: .navigationBarDrawer(displayMode: .always), prompt: searchPrompt
-            )
-        } else {
-            results.searchable(
-                text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: searchPrompt
             )
         }
     }

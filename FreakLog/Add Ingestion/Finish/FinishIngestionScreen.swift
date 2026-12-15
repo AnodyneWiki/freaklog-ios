@@ -116,11 +116,9 @@ struct FinishIngestionScreen: View {
                             Label(enteredTitle, systemImage: "pencil").lineLimit(1)
                         }
                     }
-                    if #available(iOS 16.2, *) {
-                        let isTimeRecentOrFuture = selectedTime > Date().addingTimeInterval(-12 * 60 * 60)
-                        if LiveActivities.areAvailable, !ActivityManager.shared.isActivityActive, isTimeRecentOrFuture {
-                            Toggle("Start Live Activity", isOn: $wantsToStartLiveActivity).tint(.accentColor)
-                        }
+                    let isTimeRecentOrFuture = selectedTime > Date().addingTimeInterval(-12 * 60 * 60)
+                    if LiveActivities.areAvailable, !ActivityManager.shared.isActivityActive, isTimeRecentOrFuture {
+                        Toggle("Start Live Activity", isOn: $wantsToStartLiveActivity).tint(.accentColor)
                     }
                 }
             }
@@ -294,7 +292,7 @@ struct FinishIngestionScreen: View {
 
     // A running activity follows its experience by itself; a new experience starts one, if wanted
     private func startLiveActivityIfWanted(for experience: Experience, isNewExperience: Bool) {
-        guard #available(iOS 16.2, *), isNewExperience, wantsToStartLiveActivity, experience.isCurrent else { return }
+        guard isNewExperience, wantsToStartLiveActivity, experience.isCurrent else { return }
         Task {
             await ActivityManager.shared.show(experience)
         }

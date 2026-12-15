@@ -109,16 +109,14 @@ struct ContentScreen: View {
     @AppStorage(PersistenceController.openUntilRatedCountKey) var openUntilRatedCount: Int = 0
 
     private func maybeRequestAppRating() {
-        if #available(iOS 16.2, *) {
-            if openUntilRatedCount < 10 {
-                openUntilRatedCount += 1
-            } else if openUntilRatedCount == 10 {
-                if isEyeOpen && PersistenceController.shared.getIngestionCount() > 10 {
-                    if let windowScene = UIApplication.shared.currentWindow?.windowScene {
-                        SKStoreReviewController.requestReview(in: windowScene)
-                    }
-                    openUntilRatedCount += 1
+        if openUntilRatedCount < 10 {
+            openUntilRatedCount += 1
+        } else if openUntilRatedCount == 10 {
+            if isEyeOpen && PersistenceController.shared.getIngestionCount() > 10 {
+                if let windowScene = UIApplication.shared.currentWindow?.windowScene {
+                    SKStoreReviewController.requestReview(in: windowScene)
                 }
+                openUntilRatedCount += 1
             }
         }
     }
