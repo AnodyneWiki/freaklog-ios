@@ -169,10 +169,12 @@ private struct PlacesMap<Controls: View, Details: View>: View {
         .onDisappear {
             isAway = true
         }
-        // A new time range or other changes show all places again
+        // A new time range keeps the map where it is; only a map that had nothing to show fits the places
         .onChange(of: places.map(\.id)) { _, ids in
-            withAnimation {
-                position = .fitting(places)
+            if position == .automatic {
+                withAnimation {
+                    position = .fitting(places)
+                }
             }
             if let selectedID, !ids.contains(selectedID) {
                 self.selectedID = nil
