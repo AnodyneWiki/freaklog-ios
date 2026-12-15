@@ -61,12 +61,17 @@ struct IngestionMapPlace: Identifiable {
 
     // Which places share a pin at a zoom, as indices in the places, the one the pin is at first
     static func pinGroups(of places: [IngestionMapPlace], metersPerPoint: Double?) -> [[Int]] {
-        guard let metersPerPoint, places.count > 1 else { return places.indices.map { [$0] } }
-        return merged(
-            places.map(\.coordinate),
-            weights: places.map(\.ingestions.count),
-            within: min(pinMergeDistance * metersPerPoint, pinMergeMeters)
-        )
+        pinGroups(of: places, within: metersPerPoint.map(pinMergeMeters(metersPerPoint:)))
+    }
+
+    static func pinGroups(of places: [IngestionMapPlace], within distance: CLLocationDistance?) -> [[Int]] {
+        guard let distance, places.count > 1 else { return places.indices.map { [$0] } }
+        return merged(places.map(\.coordinate), weights: places.map(\.ingestions.count), within: distance)
+    }
+
+    // How close places sharing a pin are at a zoom
+    static func pinMergeMeters(metersPerPoint: Double) -> CLLocationDistance {
+        min(pinMergeDistance * metersPerPoint, pinMergeMeters)
     }
 
     // How many places there are when ones that share a pin zoomed out count once, so one address isn't counted for
@@ -95,26 +100,46 @@ struct IngestionMapPlace: Identifiable {
         within distance: CLLocationDistance
     ) -> [[Int]] {
         let order = coordinates.indices.sorted { weights[$0] != weights[$1] ? weights[$0] > weights[$1] : $0 < $1 }
+        guard distance > 0 else { return coordinates.indices.map { [$0] } }
+        var rank = [Int](repeating: 0, count: coordinates.count)
+        for (position, index) in order.enumerated() {
+            rank[index] = position
+        }
+        // In meters east and north, close enough for distances of a few kilometers, in cells as large as the distance
+        // so only neighboring cells need to be looked at
+        let metersPerDegree = 111_320.0
+        let positions = coordinates.map { coordinate in
+            SIMD2(coordinate.longitude * metersPerDegree * cos(coordinate.latitude * .pi / 180), coordinate.latitude * metersPerDegree)
+        }
+        func cell(_ position: SIMD2<Double>) -> SIMD2<Int> {
+            SIMD2(Int((position.x / distance).rounded(.down)), Int((position.y / distance).rounded(.down)))
+        }
+        var cells: [SIMD2<Int>: [Int]] = [:]
+        for index in coordinates.indices {
+            cells[cell(positions[index]), default: []].append(index)
+        }
         var isTaken = [Bool](repeating: false, count: coordinates.count)
         var groups: [[Int]] = []
         for index in order where !isTaken[index] {
             isTaken[index] = true
-            var group = [index]
-            for other in order where !isTaken[other] && meters(coordinates[index], coordinates[other]) <= distance {
-                isTaken[other] = true
-                group.append(other)
+            let center = cell(positions[index])
+            var others: [Int] = []
+            for dx in -1 ... 1 {
+                for dy in -1 ... 1 {
+                    for other in cells[center &+ SIMD2(dx, dy)] ?? [] where !isTaken[other] {
+                        let offset = positions[other] - positions[index]
+                        if (offset * offset).sum() <= distance * distance {
+                            others.append(other)
+                        }
+                    }
+                }
             }
-            groups.append(group)
+            for other in others {
+                isTaken[other] = true
+            }
+            groups.append([index] + others.sorted { rank[$0] < rank[$1] })
         }
         return groups.sorted { $0.min() ?? 0 < $1.min() ?? 0 }
-    }
-
-    // Close enough for distances of a few kilometers
-    private static func meters(_ first: CLLocationCoordinate2D, _ second: CLLocationCoordinate2D) -> CLLocationDistance {
-        let metersPerDegree = 111_320.0
-        let dy = (first.latitude - second.latitude) * metersPerDegree
-        let dx = (first.longitude - second.longitude) * metersPerDegree * cos(first.latitude * .pi / 180)
-        return (dx * dx + dy * dy).squareRoot()
     }
 
     func openInMaps() {
@@ -189,6 +214,7 @@ struct IngestionMap: View {
     @State private var pinsCamera: MapCamera?
     // Which places share a pin at the map's zoom, worked out while it moves; the pins only change with them
     @State private var groups: [[Int]]?
+    @State private var groupedWithin: CLLocationDistance?
     @State private var pins: [IngestionMapPlace] = []
     @State private var width: Double = 0
 
@@ -213,7 +239,8 @@ struct IngestionMap: View {
                 onCameraChange(context.region, metersPerPoint(context))
             }
             .onChange(of: places.map(\.id)) {
-                groups = nil
+                groups = groupedWithin.map { IngestionMapPlace.pinGroups(of: places, within: $0) }
+                pins = groups.map { IngestionMapPlace.pins(of: places, groups: $0) } ?? []
             }
         case .heatmap:
             HeatmapMapView(
@@ -231,8 +258,14 @@ struct IngestionMap: View {
         context.rect.width / width * MKMetersPerMapPointAtLatitude(context.region.center.latitude)
     }
 
+    // Grouping again only when the distance changed noticeably, which it doesn't zoomed out, where it is capped
     private func updatePins(metersPerPoint: Double) {
-        let groups = IngestionMapPlace.pinGroups(of: places, metersPerPoint: metersPerPoint)
+        let distance = IngestionMapPlace.pinMergeMeters(metersPerPoint: metersPerPoint)
+        if groups != nil, let groupedWithin, abs(distance / groupedWithin - 1) < 0.05 {
+            return
+        }
+        groupedWithin = distance
+        let groups = IngestionMapPlace.pinGroups(of: places, within: distance)
         guard groups != self.groups else { return }
         self.groups = groups
         pins = IngestionMapPlace.pins(of: places, groups: groups)
