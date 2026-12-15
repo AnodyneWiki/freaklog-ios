@@ -81,19 +81,6 @@ struct StatsScreenContent: View {
                     ExperienceOverview(journal: journal)
                 }
             }
-            if isEyeOpen {
-                Section {
-                    NavigationLink(value: GlobalNavigationDestination.toleranceChart) {
-                        ToleranceChartOverView(toleranceWindows: toleranceWindows)
-                    }
-                } footer: {
-                    // The tolerance chart names them
-                    if !substancesInIngestionsButNotChart.isEmpty {
-                        let count = substancesInIngestionsButNotChart.count
-                        Text(count == 1 ? "1 substance without tolerance info isn't shown" : "\(count) substances without tolerance info aren't shown")
-                    }
-                }
-            }
             if !mapPlaces.isEmpty {
                 Section {
                     // The map fills the card, so it opens without a disclosure indicator
@@ -108,6 +95,19 @@ struct StatsScreenContent: View {
                 } footer: {
                     let count = IngestionMapPlace.count(of: mapPlaces)
                     Text(count == 1 ? "1 place" : "\(count, format: .number) places")
+                }
+            }
+            if isEyeOpen {
+                Section {
+                    NavigationLink(value: GlobalNavigationDestination.toleranceChart) {
+                        ToleranceChartOverView(toleranceWindows: toleranceWindows)
+                    }
+                } footer: {
+                    // The tolerance chart names them
+                    if !substancesInIngestionsButNotChart.isEmpty {
+                        let count = substancesInIngestionsButNotChart.count
+                        Text(count == 1 ? "1 substance without tolerance info isn't shown" : "\(count) substances without tolerance info aren't shown")
+                    }
                 }
             }
         }.navigationTitle("Your Stats")
