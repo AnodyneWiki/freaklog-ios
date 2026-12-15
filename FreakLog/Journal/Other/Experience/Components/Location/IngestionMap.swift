@@ -50,17 +50,27 @@ struct IngestionMapPlace: Identifiable {
     // How close pins may come on screen before they become one, so that pins for one address with slightly
     // different coordinates don't stack. Zoomed in far enough, every place has its own pin.
     static let pinMergeDistance: Double = 14
+    // Zoomed out, only places this close become one pin, so a city's places don't all disappear into one
+    static let pinMergeMeters: CLLocationDistance = LocationSummary.sameSpotDistance
 
     // The places as pins at a zoom: places whose pins would nearly cover each other become one, at the place with
     // the most ingestions, with its id
     static func pins(of places: [IngestionMapPlace], metersPerPoint: Double?) -> [IngestionMapPlace] {
-        guard let metersPerPoint, places.count > 1 else { return places }
-        let groups = merged(
+        pins(of: places, groups: pinGroups(of: places, metersPerPoint: metersPerPoint))
+    }
+
+    // Which places share a pin at a zoom, as indices in the places, the one the pin is at first
+    static func pinGroups(of places: [IngestionMapPlace], metersPerPoint: Double?) -> [[Int]] {
+        guard let metersPerPoint, places.count > 1 else { return places.indices.map { [$0] } }
+        return merged(
             places.map(\.coordinate),
             weights: places.map(\.ingestions.count),
-            within: pinMergeDistance * metersPerPoint
+            within: min(pinMergeDistance * metersPerPoint, pinMergeMeters)
         )
-        return groups.map { group in
+    }
+
+    static func pins(of places: [IngestionMapPlace], groups: [[Int]]) -> [IngestionMapPlace] {
+        groups.map { group in
             guard group.count > 1 else { return places[group[0]] }
             let main = places[group[0]]
             return IngestionMapPlace(
@@ -171,27 +181,33 @@ struct IngestionMap: View {
 
     // Where the pins were when they last stopped moving, so the heatmap starts there
     @State private var pinsCamera: MapCamera?
-    // The zoom the pins were merged for, from when the map last stopped moving
-    @State private var metersPerPoint: Double?
+    // Which places share a pin at the map's zoom, worked out while it moves; the pins only change with them
+    @State private var groups: [[Int]]?
+    @State private var pins: [IngestionMapPlace] = []
     @State private var width: Double = 0
 
     var body: some View {
         switch style {
         case .pins:
             Map(position: $position, interactionModes: isInteractive ? .all : [], selection: selection) {
-                ForEach(IngestionMapPlace.pins(of: places, metersPerPoint: metersPerPoint)) { place in
+                ForEach(groups == nil ? places : pins) { place in
                     Marker(place.name, coordinate: place.coordinate)
                         .tint(place.color.swiftUIColor)
                         .tag(place.id)
                 }
             }
             .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
+            .onMapCameraChange(frequency: .continuous) { context in
+                guard width > 0 else { return }
+                updatePins(metersPerPoint: metersPerPoint(context))
+            }
             .onMapCameraChange(frequency: .onEnd) { context in
                 pinsCamera = context.camera
                 guard width > 0 else { return }
-                let metersPerPoint = context.rect.width / width * MKMetersPerMapPointAtLatitude(context.region.center.latitude)
-                self.metersPerPoint = metersPerPoint
-                onCameraChange(context.region, metersPerPoint)
+                onCameraChange(context.region, metersPerPoint(context))
+            }
+            .onChange(of: places.map(\.id)) {
+                groups = nil
             }
         case .heatmap:
             HeatmapMapView(
@@ -203,6 +219,17 @@ struct IngestionMap: View {
             // Under the bars, like Map
             .ignoresSafeArea()
         }
+    }
+
+    private func metersPerPoint(_ context: MapCameraUpdateContext) -> Double {
+        context.rect.width / width * MKMetersPerMapPointAtLatitude(context.region.center.latitude)
+    }
+
+    private func updatePins(metersPerPoint: Double) {
+        let groups = IngestionMapPlace.pinGroups(of: places, metersPerPoint: metersPerPoint)
+        guard groups != self.groups else { return }
+        self.groups = groups
+        pins = IngestionMapPlace.pins(of: places, groups: groups)
     }
 }
 

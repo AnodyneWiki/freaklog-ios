@@ -110,6 +110,8 @@ final class ExperienceLocationTests: XCTestCase {
         XCTAssertEqual(zoomedOut.map(\.id), [places[1].id, places[2].id])
         XCTAssertEqual(zoomedOut.first?.ingestions.count, 3)
         XCTAssertEqual(zoomedOut.first?.name, "Spot 52.5002")
+        // Zoomed far out, only places close to each other share a pin, not ones a kilometer apart
+        XCTAssertEqual(IngestionMapPlace.pins(of: places, metersPerPoint: 2000).map(\.id), [places[1].id, places[2].id])
         // Zoomed in, every place has its pin
         XCTAssertEqual(IngestionMapPlace.pins(of: places, metersPerPoint: 0.5).map(\.id), places.map(\.id))
         XCTAssertEqual(IngestionMapPlace.pins(of: places, metersPerPoint: nil).map(\.id), places.map(\.id))
