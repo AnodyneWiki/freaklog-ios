@@ -98,7 +98,7 @@ struct FinishIngestionScreen: View {
                 LocationButton(locationName: locationManager.selectedLocation?.name) { sheetToShow = .editLocation }
             }
             .listRowSeparator(.hidden)
-            .onChange(of: selectedTimeRange) { _ in
+            .onChange(of: selectedTimeRange) {
                 selectExperienceBasedOnCurrentTime()
             }
             Section("Notes") {
@@ -175,7 +175,7 @@ struct FinishIngestionScreen: View {
                 selectedWebhookPresetIDs = Set(enabledWebhookPresets.map { $0.idUnwrapped })
             }
         }
-        .onChange(of: enabledWebhookPresets.count) { _ in
+        .onChange(of: enabledWebhookPresets.count) {
             let availableIDs = Set(enabledWebhookPresets.map { $0.idUnwrapped })
             // Drop selections that no longer exist and default to all when empty
             selectedWebhookPresetIDs = selectedWebhookPresetIDs.intersection(availableIDs)

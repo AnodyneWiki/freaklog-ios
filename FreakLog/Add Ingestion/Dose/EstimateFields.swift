@@ -13,7 +13,7 @@ struct EstimateFields: View {
     var body: some View {
         Toggle("Estimate", isOn: $isEstimate.animation())
             .tint(.accentColor)
-            .onChange(of: isEstimate) { newIsEstimate in
+            .onChange(of: isEstimate) { _, newIsEstimate in
                 if newIsEstimate {
                     isDeviationFocused = true
                 }

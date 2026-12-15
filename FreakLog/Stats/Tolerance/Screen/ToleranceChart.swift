@@ -62,10 +62,10 @@ struct ToleranceChart: View {
         .chartOverlay { proxy in
             ZStack {
                 GeometryReader { geometryProxy in
-                    if let fingerPosition {
-                        let relativeXPosition = fingerPosition.x - geometryProxy[proxy.plotAreaFrame].origin.x
+                    if let fingerPosition, let plotFrame = proxy.plotFrame {
+                        let relativeXPosition = fingerPosition.x - geometryProxy[plotFrame].origin.x
                         if let dateAtFinger = proxy.value(atX: relativeXPosition) as Date? {
-                            let lineHeight = geometryProxy[proxy.plotAreaFrame].maxY
+                            let lineHeight = geometryProxy[plotFrame].maxY
                             Rectangle()
                                 .fill(.foreground)
                                 .frame(width: 2, height: lineHeight)

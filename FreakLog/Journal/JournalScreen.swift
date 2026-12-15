@@ -89,7 +89,7 @@ struct JournalScreen: View {
         .navigationTitle(usesTitleMenu ? Text(selectedTab.text) : Text("Journal"))
         .navigationBarTitleDisplayMode(.inline)
         .modifier(JournalTitleMenu(isEnabled: usesTitleMenu) { viewPicker })
-        .onChange(of: defaultTab) { _ in
+        .onChange(of: defaultTab) {
             switchedTab = nil
         }
         .sheet(isPresented: $isAddingTimedNote) {

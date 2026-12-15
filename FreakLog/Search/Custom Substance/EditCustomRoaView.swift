@@ -103,7 +103,7 @@ struct EditCustomRoaView: View {
     .task(id: instanceURL) {
       await loadAnodyneSources()
     }
-    .onChange(of: values) { _ in saveDebounced() }
+    .onChange(of: values) { saveDebounced() }
     .alert("Couldn't save route changes", isPresented: $isShowingSaveError) {
       Button("Retry") {
         if didFailToClear { clear() } else { save() }

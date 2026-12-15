@@ -24,7 +24,7 @@ struct DosePicker: View {
             }
         }
         // The dose can also be set from outside, like the MDMA max dose calculator
-        .onChange(of: doseMaybe) { dose in
+        .onChange(of: doseMaybe) { _, dose in
             if getDouble(from: doseText) != dose {
                 doseText = dose?.formatted() ?? ""
             }
@@ -45,7 +45,7 @@ struct DosePicker: View {
             Text(selectedUnits)
         }
         .font(.title)
-        .onChange(of: doseText) { text in
+        .onChange(of: doseText) { _, text in
             doseMaybe = getDouble(from: text)
         }
     }

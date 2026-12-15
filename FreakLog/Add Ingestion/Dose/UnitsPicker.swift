@@ -21,10 +21,10 @@ struct UnitsPicker: View {
             }
         }
         .listRowSeparator(.hidden)
-        .onChange(of: pickerValue) { newValue in
+        .onChange(of: pickerValue) { _, newValue in
             units = newValue == .custom ? textValue : newValue.rawValue
         }
-        .onChange(of: textValue) { newValue in
+        .onChange(of: textValue) { _, newValue in
             if pickerValue == .custom {
                 units = newValue
             }

@@ -164,7 +164,7 @@ struct AssistantProviderScreen: View {
     } message: {
       Text(storageError ?? "")
     }
-    .onChange(of: profile.baseURL) { [oldURL = profile.baseURL] url in
+    .onChange(of: profile.baseURL) { oldURL, url in
       if !AssistantHTTP.sameOrigin(URL(string: oldURL), URL(string: url)) {
         apiKey = ""
         profile.recentModels = nil
@@ -173,12 +173,12 @@ struct AssistantProviderScreen: View {
       modelsError = nil
       testResult = nil
     }
-    .onChange(of: profile) { _ in clearConnectionTest() }
-    .onChange(of: apiKey) { _ in clearConnectionTest() }
-    .onChange(of: isRemovingSavedKey) { _ in clearConnectionTest() }
-    .onChange(of: maxOutputTokensText) { _ in clearConnectionTest() }
+    .onChange(of: profile) { clearConnectionTest() }
+    .onChange(of: apiKey) { clearConnectionTest() }
+    .onChange(of: isRemovingSavedKey) { clearConnectionTest() }
+    .onChange(of: maxOutputTokensText) { clearConnectionTest() }
     .onDisappear { clearConnectionTest() }
-    .onChange(of: profile.preset) { [oldPreset = profile.preset] preset in
+    .onChange(of: profile.preset) { oldPreset, preset in
       apply(preset, replacing: oldPreset)
     }
   }

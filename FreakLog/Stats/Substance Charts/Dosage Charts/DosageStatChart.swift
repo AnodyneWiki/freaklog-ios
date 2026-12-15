@@ -77,7 +77,7 @@ struct DosageStatChart: View {
           withAnimation(.easeInOut(duration: 0.25)) { position = settled }
         }
       }
-      .onChange(of: resolution) { _ in
+      .onChange(of: resolution) {
         let latest = Self.latestPosition(of: data, resolution: resolution)
         scroll.value = latest
         position = latest

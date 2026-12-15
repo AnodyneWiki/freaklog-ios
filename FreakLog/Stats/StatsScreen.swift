@@ -32,7 +32,7 @@ struct StatsScreen: View {
                     calculateStats()
                 }
             }
-        }.onChange(of: ingestions.count) { _ in
+        }.onChange(of: ingestions.count) {
             calculateStats()
         }
     }

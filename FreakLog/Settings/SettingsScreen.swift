@@ -600,7 +600,7 @@ private struct JournalExportReview: View {
                     }
                 }
                 .disabled(isProtecting)
-                .onChange(of: protectsBackup) { enabled in
+                .onChange(of: protectsBackup) { _, enabled in
                     guard !enabled else { return }
                     passphrase = ""
                     confirmedPassphrase = ""

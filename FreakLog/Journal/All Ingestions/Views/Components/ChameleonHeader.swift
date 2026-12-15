@@ -51,7 +51,7 @@ struct ChameleonHeader: View {
             .onAppear {
                 isPinnedInternal = isPinned
             }
-            .onChange(of: isPinned) { newValue in
+            .onChange(of: isPinned) { _, newValue in
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                     isPinnedInternal = newValue
                 }

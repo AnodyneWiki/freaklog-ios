@@ -145,7 +145,7 @@ struct EffectTimeline: View {
                     GeometryReader { geometry in
                         Color.clear
                             .onAppear { canvasWidth = geometry.size.width }
-                            .onChange(of: geometry.size.width) { canvasWidth = $0 }
+                            .onChange(of: geometry.size.width) { canvasWidth = $1 }
                     }
                 }
                 .gesture(

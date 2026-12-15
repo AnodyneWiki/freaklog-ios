@@ -24,10 +24,10 @@ struct ToleranceChartScreen: View {
                                     onAddTap: { isPresentingSheet.toggle() },
                                     substances: substancesInChart)
             .onAppear(perform: calculateScreen)
-            .onChange(of: ingestions.count) { _ in
+            .onChange(of: ingestions.count) {
                 calculateScreen()
             }
-            .onChange(of: sinceDate) { _ in
+            .onChange(of: sinceDate) {
                 calculateScreen()
             }
             .sheet(isPresented: $isPresentingSheet) {

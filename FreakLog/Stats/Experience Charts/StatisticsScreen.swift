@@ -22,8 +22,8 @@ struct StatisticsScreen: View {
         ProgressView().task { updateJournal() }
       }
     }
-    .onChange(of: ingestions.count) { _ in updateJournal() }
-    .onChange(of: experiences.count) { _ in updateJournal() }
+    .onChange(of: ingestions.count) { updateJournal() }
+    .onChange(of: experiences.count) { updateJournal() }
   }
 
   private func updateJournal() {
@@ -128,8 +128,8 @@ struct StatisticsScreenContent: View {
     }
     .navigationTitle("Statistics")
     .navigationBarTitleDisplayMode(.inline)
-    .onChange(of: mode) { _ in selection = nil }
-    .onChange(of: timeRange) { _ in selection = nil }
+    .onChange(of: mode) { selection = nil }
+    .onChange(of: timeRange) { selection = nil }
     .toolbar {
       ToolbarItemGroup(placement: .primaryAction) {
         if !highlightedNames.isEmpty {

@@ -81,7 +81,7 @@ struct AddCustomSubstanceView: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .onChange(of: viewModel.name) { newValue in
+            .onChange(of: viewModel.name) { _, newValue in
                 if !isEyeOpen {
                     let allSubstances = SubstanceRepo.shared.substances
                     let originalFiltered = SearchLogic.getFilteredSubstancesSorted(substances: allSubstances, searchText: newValue, namesToSortBy: [])

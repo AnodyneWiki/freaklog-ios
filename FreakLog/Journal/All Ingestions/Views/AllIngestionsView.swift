@@ -70,10 +70,10 @@ struct AllIngestionsView: View {
                 EditTimedNoteScreen(timedNote: timedNote, experience: experience)
             }
         }
-        .onChange(of: searchText) { newValue in
+        .onChange(of: searchText) { _, newValue in
             viewModel.searchText = newValue
         }
-        .onChange(of: isFavoriteFilterEnabled) { newValue in
+        .onChange(of: isFavoriteFilterEnabled) { _, newValue in
             viewModel.isFavoriteFilterEnabled = newValue
         }
         .onAppear {
@@ -85,7 +85,7 @@ struct AllIngestionsView: View {
             }
             viewModel.updateTimelineIngestions()
         }
-        .onChange(of: dynamicRange) { _ in
+        .onChange(of: dynamicRange) {
             viewModel.updateTimelineIngestions()
         }
         .loadHeartRateOverlay(

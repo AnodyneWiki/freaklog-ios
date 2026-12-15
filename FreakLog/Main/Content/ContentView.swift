@@ -47,7 +47,7 @@ struct ContentScreen: View {
                 }
             }
         }
-        .onChange(of: filteredTabs) { _ in
+        .onChange(of: filteredTabs) {
             if !filteredTabs.contains(navigator.selectedTab) {
                 if let firstTab = filteredTabs.first {
                     navigator.selectedTab = firstTab

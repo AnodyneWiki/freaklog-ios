@@ -92,8 +92,9 @@ struct StatsChart: View {
     @ViewBuilder style: (RoundedRectangle) -> some View
   ) -> some View {
     if let selection, let selected = Calendar.current.dateInterval(of: period, for: selection),
-       let startX = proxy.position(forX: selected.start), let endX = proxy.position(forX: selected.end) {
-      let plotArea = geometry[proxy.plotAreaFrame]
+       let startX = proxy.position(forX: selected.start), let endX = proxy.position(forX: selected.end),
+       let plotFrame = proxy.plotFrame {
+      let plotArea = geometry[plotFrame]
       let minX = min(startX, endX) + plotArea.minX
       let width = abs(endX - startX)
       let x = layoutDirection == .rightToLeft ? geometry.size.width - minX - width : minX
@@ -105,7 +106,8 @@ struct StatsChart: View {
   }
 
   private func period(at location: CGPoint, proxy: ChartProxy, geometry: GeometryProxy) -> Date? {
-    let x = location.x - geometry[proxy.plotAreaFrame].origin.x
+    guard let plotFrame = proxy.plotFrame else { return nil }
+    let x = location.x - geometry[plotFrame].origin.x
     guard let date = proxy.value(atX: x) as Date?, interval.containsHalfOpen(date) else { return nil }
     return Calendar.current.dateInterval(of: period, for: date)?.start
   }

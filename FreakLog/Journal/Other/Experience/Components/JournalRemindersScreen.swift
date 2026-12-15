@@ -150,7 +150,7 @@ struct JournalRemindersScreen: View {
             }
         }
         .task { await refresh() }
-        .onChange(of: scenePhase) { phase in
+        .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await refresh() } }
         }
         .sheet(item: $draft, onDismiss: { Task { await refresh() } }) { reminder in

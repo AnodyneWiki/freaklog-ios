@@ -74,7 +74,7 @@ struct AssistantScreen: View {
         getScreen(from: destination)
       }
       .onAppear { chat.startIfNeeded() }
-      .onChange(of: path.isEmpty) { isAtChat in
+      .onChange(of: path.isEmpty) { _, isAtChat in
         if isAtChat { chat.startIfNeeded() }
       }
       .alert("Couldn’t Add to Notes", isPresented: Binding(get: { noteSaveError != nil }, set: { if !$0 { noteSaveError = nil } })) {
@@ -83,7 +83,7 @@ struct AssistantScreen: View {
         Text(noteSaveError ?? "")
       }
     }
-    .onChange(of: isAssistantEnabled) { enabled in
+    .onChange(of: isAssistantEnabled) { _, enabled in
       if !enabled { dismiss() }
     }
     .onDisappear { chat.cancel() }
@@ -249,7 +249,7 @@ struct AssistantScreen: View {
           }
           transcriptTop = frame.minY
         }
-        .onChange(of: chat.items) { _ in
+        .onChange(of: chat.items) {
           if followsLatest && !isDraggingTranscript {
             proxy.scrollTo(bottomID, anchor: .bottom)
           }

@@ -103,7 +103,7 @@ struct AnodyneSettingsScreen: View {
     .onAppear {
       draftInstanceURL = instanceURL
     }
-    .onChange(of: isEditingInstanceURL) { isEditing in
+    .onChange(of: isEditingInstanceURL) { _, isEditing in
       if !isEditing {
         applyInstanceURL()
       }

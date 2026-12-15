@@ -53,10 +53,10 @@ struct MDMAMaxDoseCalculator: View {
                 Text("150")
             }
         }
-        .onChange(of: bodyWeightInKg) { _ in
+        .onChange(of: bodyWeightInKg) {
             onChangeOfMax(suggestedMaxDoseRounded)
         }
-        .onChange(of: gender) { _ in
+        .onChange(of: gender) {
             onChangeOfMax(suggestedMaxDoseRounded)
         }
     }

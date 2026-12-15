@@ -93,9 +93,9 @@ struct FinishCustomUnitsScreen: View {
                 } label: {
                     Text("Unit singular:")
                 }
-                .onChange(of: unit, perform: { newValue in
+                .onChange(of: unit) { _, newValue in
                     unitPlural = PluralizableUnit.defaultPlural(of: newValue)
-                })
+                }
                 LabeledContent {
                     TextField("Unit plural", text: $unitPlural, prompt: Text(prompt.unitPlural))
                         .autocorrectionDisabled()

@@ -73,13 +73,13 @@ struct DurationSection: View {
         .onAppear {
             updateModel()
         }
-        .onChange(of: selectedTime) { _ in
+        .onChange(of: selectedTime) {
             updateModel()
         }
-        .onChange(of: hiddenRoutes) { _ in
+        .onChange(of: hiddenRoutes) {
             updateModel()
         }
-        .onChange(of: durationInfos) { _ in
+        .onChange(of: durationInfos) {
             updateModel()
         }
 

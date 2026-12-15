@@ -63,7 +63,7 @@ struct EditFormulationComponentScreen: View {
     }
     .scrollDismissesKeyboard(.interactively)
     .navigationTitle(substance.displayName)
-    .onChange(of: route) { newRoute in
+    .onChange(of: route) { _, newRoute in
       if let routeUnits = PersistenceController.shared.resolvedDose(for: substance.name, route: newRoute)?.units {
         units = routeUnits
       }

@@ -128,7 +128,7 @@ struct SearchScreen: View {
                 guard isEyeOpen else { return }
                 await loadAnodyneEntries()
             }
-            .onChange(of: scope) { newScope in
+            .onChange(of: scope) { _, newScope in
                 if isEyeOpen, newScope == .all, anodyneEntries.isEmpty {
                     Task { await loadAnodyneEntries() }
                 }

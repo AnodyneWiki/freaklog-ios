@@ -104,7 +104,7 @@ struct EditIngestionScreen: View {
             )
             setExperiencesBasedOnTime()
         }
-        .onChange(of: time) { _ in
+        .onChange(of: time) {
             setExperiencesBasedOnTime()
         }
         .sheet(item: $sheetToShow, content: { sheet in
@@ -235,9 +235,9 @@ struct EditIngestionContent: View {
                                 }.foregroundStyle(.secondary)
                             }
                         }
-                        .onChange(of: customUnit, perform: { unit in
+                        .onChange(of: customUnit) { _, unit in
                             units = unit?.unit ?? roaDose?.units ?? ""
-                        })
+                        }
                     }
                 }.listRowSeparator(.hidden)
                 if let customUnit {

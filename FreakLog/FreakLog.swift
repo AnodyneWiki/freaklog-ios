@@ -70,13 +70,13 @@ struct FreakLog: App {
                 pendingJournalURL = url
                 openPendingJournalURL()
             }
-            .onChange(of: authenticator.isLocked) { _ in openPendingJournalURL() }
-            .onChange(of: authenticator.isStartingUp) { _ in openPendingJournalURL() }
-            .onChange(of: appDelegate.isJournalReady) { ready in
+            .onChange(of: authenticator.isLocked) { openPendingJournalURL() }
+            .onChange(of: authenticator.isStartingUp) { openPendingJournalURL() }
+            .onChange(of: appDelegate.isJournalReady) { _, ready in
                 if ready { openPendingJournalURL() }
             }
         }
-        .onChange(of: scenePhase) { phase in
+        .onChange(of: scenePhase) { _, phase in
             authenticator.onChange(of: phase)
         }
     }

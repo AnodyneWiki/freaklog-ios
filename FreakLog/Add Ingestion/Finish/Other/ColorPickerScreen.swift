@@ -35,7 +35,7 @@ struct ColorPickerScreen: View {
                         .autocorrectionDisabled()
                         .submitLabel(.done)
                         .focused($isHexFieldFocused)
-                        .onChange(of: hexText) { text in
+                        .onChange(of: hexText) { _, text in
                             if let color = SubstanceColor(hex: text), color != selectedColor {
                                 selectedColor = color
                             }
@@ -82,7 +82,7 @@ struct ColorPickerScreen: View {
                 suggestedColors = SubstanceColor.distinctColors(from: usedColors, count: Self.numberOfSuggestions)
             }
         }
-        .onChange(of: selectedColor) { color in
+        .onChange(of: selectedColor) { _, color in
             // Typing a code updates the color; a color chosen elsewhere replaces the code
             if !isHexFieldFocused || SubstanceColor(hex: hexText) != color {
                 hexText = color.hex
